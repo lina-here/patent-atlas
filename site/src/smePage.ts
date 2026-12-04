@@ -245,8 +245,9 @@ function entryStatus(value: boolean | null): string {
 /** PCT table columns; cards use the same labels. */
 const PCT_HEADERS = ["Office", "Fee", "Reduction", "Standard fee", "Who qualifies", "Source"];
 const PCT_CELL_CLASSES = ["sme-fee-cell", "sme-reduction", "sme-standard", "sme-qualifies", "sme-source"];
-/** Reduced amounts fold into a closed box above this many lines. */
-const REDUCED_FOLD_OVER = 4;
+/** Above this many standard fees, the first MORE_FEES_SHOWN show and the rest fold into a closed More fees box. */
+const MORE_FEES_OVER = 4;
+const MORE_FEES_SHOWN = 3;
 /** One row's cells after the office, built fresh for the table and again for its card. */
 type PctRow = () => Child[][];
 
@@ -267,18 +268,42 @@ function amountsBox(className: string, label: string, feeName: string, lines: HT
   return h("details", { class: `sme-amounts-box ${className}` }, h("summary", { "aria-label": `${summary} for ${feeName}` }, summary), lines);
 }
 
-/** Standard fee column: the Guide's standard amounts (office currency), the reduced amounts, the other currencies
- * (closed box), then the Guide parts cited with their update dates. All text and figures from `amounts`. */
-function standardCell(amounts: SmePctAmounts, feeName: string): Child[] {
-  const standard = list(amounts.standard).map((fee: SmePctFee) => amountLine("sme-amount-standard",
-    `${fee.fee}: ${money(fee.amount, fee.currency)}${typeof fee.plus_per_claim === "number" ? ` plus ${money(fee.plus_per_claim, fee.currency)} per claim` : ""}`));
-  const reduced = list(amounts.reduced).map((fee) => amountLine("sme-amount-reduced", `${fee.category}, ${fee.fee}: ${money(fee.amount, fee.currency)}`));
-  const other = list(amounts.other_currencies).map((fee) => amountLine("sme-amount-other", `${money(fee.amount, fee.currency)}, ${fee.fee} (${fee.where})`));
+/** A fee name without what the row's Fee column already says: "" when equal, the rest after "<row fee>: ", else whole. */
+function shortFeeName(name: string, rowFee: string): string {
+  if (name === rowFee) return "";
+  return name.startsWith(`${rowFee}: `) ? name.slice(rowFee.length + 2) : name;
+}
+const perClaim = (fee: SmePctFee, currency: string): string => typeof fee.plus_per_claim === "number"
+  ? ` plus ${currency ? money(fee.plus_per_claim, currency) : AMOUNT_FORMAT.format(fee.plus_per_claim)} per claim` : "";
+
+/** Standard fee column: per standard fee its name (short, muted) over its amount, the reduced amounts in the same fee
+ * and currency on that line; a long list's tail in a closed More fees box; reduced amounts matching no standard fee and the other currencies in a closed box; then
+ * the Guide parts cited with their update dates. All text and figures from `amounts`. `rowFee` = the row's own fee
+ * name (no role), dropped from the fee names; `feeLabel` = the Fee column text, the box's accessible name. */
+function standardCell(amounts: SmePctAmounts, rowFee: string, feeLabel: string): Child[] {
+  const standardFees = list(amounts.standard);
+  const reducedFees = list(amounts.reduced);
+  const owner = reducedFees.map((fee) => standardFees.findIndex((base) => base.fee === fee.fee && base.currency === fee.currency));
+  const standard = standardFees.map((base: SmePctFee, index) => {
+    const name = shortFeeName(base.fee, rowFee);
+    const reduced = reducedFees.filter((_, at) => owner[at] === index)
+      .map((fee) => ` · ${fee.category} ${AMOUNT_FORMAT.format(fee.amount)}${perClaim(fee, "")}`).join("");
+    return h("span", { class: "sme-amount sme-amount-standard" },
+      name ? h("span", { class: "sme-amount-fee" }, withLang(name)) : null,
+      h("span", { class: "sme-amount-value" }, withLang(`${money(base.amount, base.currency)}${perClaim(base, base.currency)}${reduced}`)));
+  });
+  const named = (fee: string): string => (shortFeeName(fee, rowFee) ? `, ${shortFeeName(fee, rowFee)}` : "");
+  const other = [
+    ...reducedFees.filter((_, at) => owner[at] === -1)
+      .map((fee) => amountLine("sme-amount-other", `${money(fee.amount, fee.currency)}${perClaim(fee, fee.currency)}, ${fee.category}${named(fee.fee)}`)),
+    ...list(amounts.other_currencies)
+      .map((fee) => amountLine("sme-amount-other", `${money(fee.amount, fee.currency)}${perClaim(fee, fee.currency)}${named(fee.fee)} (${fee.where})`)),
+  ];
   return [
-    standard.length ? standard : h("span", { class: "sme-amount sme-amount-none" }, "No amount printed in the Guide"),
-    reduced.length > REDUCED_FOLD_OVER ? amountsBox("sme-amounts-reduced", "Reduced amounts", feeName, reduced)
-      : reduced.length ? [h("span", { class: "sme-amounts-label" }, "Reduced amounts"), reduced] : null,
-    other.length ? amountsBox("sme-amounts-other", "Other currencies", feeName, other) : null,
+    standard.length ? standard.slice(0, standard.length > MORE_FEES_OVER ? MORE_FEES_SHOWN : standard.length)
+      : h("span", { class: "sme-amount sme-amount-none" }, "No amount printed in the Guide"),
+    standard.length > MORE_FEES_OVER ? amountsBox("sme-amounts-more", "More fees", feeLabel, standard.slice(MORE_FEES_SHOWN)) : null,
+    other.length ? amountsBox("sme-amounts-other", "Other currencies", feeLabel, other) : null,
     list(amounts.refs).map((ref) => [
       h("a", { class: "sme-guide-cite sme-amounts-ref", href: ref.url, rel: "noopener" }, ref.citation),
       h("span", { class: "sme-guide-updated" }, `Last updated ${ref.updated}`)]),
@@ -289,7 +314,7 @@ function wipoRow(item: SmePctInternational): PctRow {
   return () => [
     [h("strong", {}, item.fee)],
     [item.reduction],
-    standardCell(item.amounts, item.fee),
+    standardCell(item.amounts, item.fee, item.fee),
     [item.who_qualifies],
     [...guideSource(item), item.list_url ? h("a", { class: "sme-list-link", href: item.list_url, rel: "noopener" }, "List of eligible States") : null],
   ];
@@ -299,7 +324,7 @@ function authorityRow(item: SmePctAuthority): PctRow {
   return () => [
     [h("strong", {}, `${item.role}: ${item.fee}`)],
     reductionWithText(item.reduction_pct, item.as_published),
-    standardCell(item.amounts, `${item.role}: ${item.fee}`),
+    standardCell(item.amounts, item.fee, `${item.role}: ${item.fee}`),
     [h("strong", {}, withLang(item.category)), secondLine("sme-criteria-line", item.criteria)],
     guideSource(item),
   ];
@@ -310,7 +335,7 @@ function nationalRow(item: SmePctNational): PctRow {
     [withLang(item.fees)],
     [h("strong", { class: "sme-entry-status" }, entryStatus(item.applies_on_entry)),
       typeof item.reduction_pct === "number" ? h("span", { class: "sme-pct" }, percent(item.reduction_pct)) : null],
-    standardCell(item.amounts, item.fees),
+    standardCell(item.amounts, item.fees, item.fees),
     [h("strong", {}, withLang(item.category)), secondLine("sme-criteria-line", item.criteria)],
     guideSource(item),
   ];

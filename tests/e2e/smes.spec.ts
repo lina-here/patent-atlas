@@ -514,52 +514,101 @@ const grouped = (amount: number): string => {
   return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${fraction === undefined ? "" : `.${fraction}`}`;
 };
 const money = (amount: number, currency: string): string => `${grouped(amount)} ${currency}`;
-const standardLine = (fee: AmountFee): string =>
-  `${fee.fee}: ${money(fee.amount, fee.currency)}${fee.plus_per_claim === undefined ? "" : ` plus ${money(fee.plus_per_claim, fee.currency)} per claim`}`;
-/** Reduced amounts fold into a closed box above this many lines (smePage.ts constant). */
-const REDUCED_FOLD_OVER = Number(/^const REDUCED_FOLD_OVER = (\d+);/m.exec(smeSource)![1]);
 /** Entries in table order: grouped by office, offices in first-appearance order, data order within each. */
 const tableOrder = <T extends { office: string }>(items: T[]): T[] => officesOf(items).flatMap((office) => items.filter((item) => item.office === office));
 const PHASE_ENTRIES: [string, string, GuideCited[]][] = [
   ["international", "International phase", [...pctData.pct_international, ...tableOrder(pctData.isa_ipea)]],
   ["national", "National or regional phase", tableOrder(pctData.national_phase)],
 ];
+type PctEntry = Partial<PctInternational & PctAuthority & PctNational>;
 /** The row's fee text as the Fee column shows it: WIPO `fee`, ISA/IPEA `role: fee`, national `fees`. */
 const feeName = (item: GuideCited): string => {
-  const entry = item as Partial<PctInternational & PctAuthority & PctNational>;
+  const entry = item as PctEntry;
   return entry.role !== undefined ? `${entry.role}: ${entry.fee}` : entry.fees ?? entry.fee ?? "";
 };
+/** The row's own fee name, without the role: WIPO and ISA/IPEA `fee`, national `fees`. */
+const rowFee = (item: GuideCited): string => (item as PctEntry).fees ?? (item as PctEntry).fee ?? "";
+/** A fee name as the Standard fee column shows it: none when it equals the row's fee, the rest after "<row fee>: ",
+ * else whole. */
+const shortFee = (name: string, row: string): string =>
+  name === row ? "" : name.startsWith(`${row}: `) ? name.slice(row.length + 2) : name;
+const perClaim = (fee: AmountFee, currency: string): string =>
+  fee.plus_per_claim === undefined ? "" : ` plus ${currency ? money(fee.plus_per_claim, currency) : grouped(fee.plus_per_claim)} per claim`;
+/** Expected lines: per standard fee its short name and amount line (reduced amounts in the same fee and currency
+ * merged in), then the fold's lines (reduced amounts matching no standard fee, then the other currencies). */
+function expectedAmounts(item: GuideCited): { names: string[]; values: string[]; fold: string[] } {
+  const { standard, reduced, other_currencies } = item.amounts;
+  const row = rowFee(item);
+  const owner = reduced.map((fee) => standard.findIndex((base) => base.fee === fee.fee && base.currency === fee.currency));
+  const values = standard.map((base, index) => `${money(base.amount, base.currency)}${perClaim(base, base.currency)}`
+    + reduced.filter((_, at) => owner[at] === index).map((fee) => ` · ${fee.category} ${grouped(fee.amount)}${perClaim(fee, "")}`).join(""));
+  const named = (text: string): string => (shortFee(text, row) ? `, ${shortFee(text, row)}` : "");
+  const fold = [
+    ...reduced.filter((_, at) => owner[at] === -1)
+      .map((fee) => `${money(fee.amount, fee.currency)}${perClaim(fee, fee.currency)}, ${fee.category}${named(fee.fee)}`),
+    ...other_currencies.map((fee) => `${money(fee.amount, fee.currency)}${perClaim(fee, fee.currency)}${named(fee.fee)} (${fee.where})`),
+  ];
+  return { names: standard.map((base) => shortFee(base.fee, row)), values, fold };
+}
 const isOpen = (box: Locator): Promise<boolean> => box.evaluate((element) => (element as HTMLDetailsElement).open);
+/** Above MORE_FEES_OVER standard fees, the first MORE_FEES_SHOWN show and the rest fold (smePage.ts constants). */
+const MORE_FEES_OVER = Number(/^const MORE_FEES_OVER = (\d+);/m.exec(smeSource)![1]);
+const MORE_FEES_SHOWN = Number(/^const MORE_FEES_SHOWN = (\d+);/m.exec(smeSource)![1]);
 
 async function expectStandardFee(cell: Locator, item: GuideCited, where: string): Promise<void> {
   const amounts = item.amounts;
+  const expected = expectedAmounts(item);
   const texts = (selector: string): Promise<string[]> => cell.locator(selector).allTextContents();
   if (amounts.standard.length === 0) await expect(cell.locator(".sme-amount-none"), where).toHaveText("No amount printed in the Guide");
   else await expect(cell.locator(".sme-amount-none"), where).toHaveCount(0);
-  expect(await texts(".sme-amount-standard"), where).toEqual(amounts.standard.map(standardLine));
-  expect(await texts(".sme-amount-reduced"), where)
-    .toEqual(amounts.reduced.map((fee) => `${fee.category}, ${fee.fee}: ${money(fee.amount, fee.currency)}`));
-  const reducedBox = cell.locator("details.sme-amounts-reduced");
-  if (amounts.reduced.length > REDUCED_FOLD_OVER) {
-    await expect(reducedBox.locator("> summary"), where).toHaveText(`Reduced amounts (${amounts.reduced.length})`);
-    await expect(reducedBox.locator("> summary"), where).toHaveAttribute("aria-label", `Reduced amounts (${amounts.reduced.length}) for ${feeName(item)}`);
-    await expect(reducedBox.locator(".sme-amount-reduced"), where).toHaveCount(amounts.reduced.length);
-    expect(await isOpen(reducedBox), where).toBe(false);
-    await expect(cell.locator(".sme-amounts-label"), where).toHaveCount(0);
-  } else {
-    await expect(reducedBox, where).toHaveCount(0);
-    if (amounts.reduced.length) await expect(cell.locator(".sme-amounts-label"), where).toHaveText("Reduced amounts");
-    else await expect(cell.locator(".sme-amounts-label"), where).toHaveCount(0);
+  const blocks = cell.locator(".sme-amount-standard");
+  await expect(blocks, where).toHaveCount(amounts.standard.length);
+  // a long fee list: the first blocks show, the rest (data order) in a closed More fees box before Other currencies
+  const moreBox = cell.locator("details.sme-amounts-more");
+  if (amounts.standard.length > MORE_FEES_OVER) {
+    const hidden = amounts.standard.length - MORE_FEES_SHOWN;
+    await expect(moreBox.locator("> summary"), where).toHaveText(`More fees (${hidden})`);
+    await expect(moreBox.locator("> summary"), where).toHaveAttribute("aria-label", `More fees (${hidden}) for ${feeName(item)}`);
+    expect(await moreBox.locator(".sme-amount-standard .sme-amount-value").allTextContents(), where).toEqual(expected.values.slice(MORE_FEES_SHOWN));
+    await expect(cell.locator(".sme-amount-standard:not(details.sme-amounts-more .sme-amount-standard)"), where).toHaveCount(MORE_FEES_SHOWN);
+    expect(await isOpen(moreBox), where).toBe(false);
+    expect(await cell.locator("details.sme-amounts-box").evaluateAll((boxes) => boxes.map((box) => box.classList.contains("sme-amounts-more"))), where)
+      .toEqual(expected.fold.length ? [true, false] : [true]);
+  } else await expect(moreBox, where).toHaveCount(0);
+  for (const [index, name] of expected.names.entries()) {
+    const nameLine = blocks.nth(index).locator(".sme-amount-fee");
+    if (name) await expect(nameLine, `${where} fee ${index}`).toHaveText(name);
+    else await expect(nameLine, `${where} fee ${index}`).toHaveCount(0);
   }
+  expect(await texts(".sme-amount-standard .sme-amount-value"), where).toEqual(expected.values);
+  // no separate reduced lines, label or fold: reduced amounts sit on their standard fee's line or in Other currencies
+  await expect(cell.locator(".sme-amounts-label, details.sme-amounts-reduced, .sme-amount-reduced"), where).toHaveCount(0);
   const otherBox = cell.locator("details.sme-amounts-other");
-  if (amounts.other_currencies.length) {
-    await expect(otherBox.locator("> summary"), where).toHaveText(`Other currencies (${amounts.other_currencies.length})`);
-    await expect(otherBox.locator("> summary"), where).toHaveAttribute("aria-label", `Other currencies (${amounts.other_currencies.length}) for ${feeName(item)}`);
-    expect(await otherBox.locator(".sme-amount-other").allTextContents(), where)
-      .toEqual(amounts.other_currencies.map((fee) => `${money(fee.amount, fee.currency)}, ${fee.fee} (${fee.where})`));
+  if (expected.fold.length) {
+    await expect(otherBox.locator("> summary"), where).toHaveText(`Other currencies (${expected.fold.length})`);
+    await expect(otherBox.locator("> summary"), where).toHaveAttribute("aria-label", `Other currencies (${expected.fold.length}) for ${feeName(item)}`);
+    expect(await otherBox.locator(".sme-amount-other").allTextContents(), where).toEqual(expected.fold);
     expect(await isOpen(otherBox), where).toBe(false);
   } else await expect(otherBox, where).toHaveCount(0);
-  await expect(cell.locator(".sme-amount-other"), where).toHaveCount(amounts.other_currencies.length);
+  await expect(cell.locator(".sme-amount-other"), where).toHaveCount(expected.fold.length);
+  // every amount shown exactly once, checked apart from the merge above: each reduced amount is one " · " part of a line
+  // in its currency or one fold line; line counts = standard + other currencies + the reduced amounts not on a line
+  const valueLines = await texts(".sme-amount-value");
+  const foldLines = await texts(".sme-amount-other");
+  const parts = valueLines.flatMap((line) => {
+    const [head, ...rest] = line.split(" · ");
+    return rest.map((part) => `${head.split(" ")[1]}|${part}`);
+  });
+  for (const fee of amounts.reduced) {
+    const twins = amounts.reduced.filter((other) => other.category === fee.category && other.amount === fee.amount
+      && other.currency === fee.currency && other.plus_per_claim === fee.plus_per_claim).length;
+    const merged = parts.filter((part) => part === `${fee.currency}|${fee.category} ${grouped(fee.amount)}${perClaim(fee, "")}`).length;
+    const foldStart = `${money(fee.amount, fee.currency)}${perClaim(fee, fee.currency)}, ${fee.category}`;
+    const folded = foldLines.filter((line) => line === foldStart || line.startsWith(`${foldStart}, `)).length;
+    expect(merged + folded, `${where} reduced ${fee.category} ${fee.amount} ${fee.currency}`).toBe(twins);
+  }
+  expect(valueLines.length, where).toBe(amounts.standard.length);
+  expect(foldLines.length, where).toBe(amounts.other_currencies.length + amounts.reduced.length - parts.length);
   const refs = cell.locator("a.sme-guide-cite");
   expect(await refs.allTextContents(), where).toEqual(amounts.refs.map((ref) => ref.citation));
   expect(await refs.evaluateAll((links) => links.map((link) => link.getAttribute("href"))), where).toEqual(amounts.refs.map((ref) => ref.url));
@@ -624,10 +673,107 @@ test("PCT route: amounts keep every digit the data gives, thousands grouped", as
   await openSmes(page, "#sme-pct");
   const cell = page.locator("section#sme-pct").getByRole("table", { name: "National or regional phase" })
     .locator(`tbody[data-office="${entry.office}"] tr`).first().locator("td.sme-standard");
-  const line = await cell.locator(".sme-amount-standard").first().textContent();
-  expect(line).toBe(`${first.fee}: 1,234.56789 ${first.currency}`);
-  expect(line!.slice(`${first.fee}: `.length).split(" ")[0].replace(/,/g, "")).toBe(String(1234.56789));
+  const line = await cell.locator(".sme-amount-standard .sme-amount-value").first().textContent();
+  expect(line!.startsWith(`1,234.56789 ${first.currency}`)).toBe(true);
+  expect(line!.split(" ")[0].replace(/,/g, "")).toBe(String(1234.56789));
   await expectStandardFee(cell, entry, "fractional amount");
+});
+
+/** The national table's first row cell, its data entry with `edit` applied (served in place of the data). */
+async function editedNationalCell(page: Page, edit: (entry: PctNational) => void): Promise<[Locator, PctNational]> {
+  const data = clone();
+  const entry = data.pct.national_phase[0];
+  edit(entry);
+  await servePolicies(page, data);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSmes(page, "#sme-pct");
+  const cell = page.locator("section#sme-pct").getByRole("table", { name: "National or regional phase" })
+    .locator(`tbody[data-office="${entry.office}"] tr`).first().locator("td.sme-standard");
+  return [cell, entry];
+}
+
+test("PCT route: a standard fee named as the row's fee shows no name line, only its amount", async ({ page }) => {
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first, ...rest] = entry.amounts.standard;
+    entry.amounts = { ...entry.amounts, standard: [{ ...first, fee: entry.fees }, ...rest], reduced: [] };
+  });
+  const block = cell.locator(".sme-amount-standard").first();
+  await expect(block.locator(".sme-amount-fee")).toHaveCount(0);
+  await expect(block.locator(".sme-amount-value")).toHaveText(money(entry.amounts.standard[0].amount, entry.amounts.standard[0].currency));
+  await expectStandardFee(cell, entry, "fee equals the row's fee");
+});
+
+test("PCT route: a standard fee named \"<row fee>: <rest>\" shows only the rest as its name", async ({ page }) => {
+  const rest = "for online filings";
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first, ...others] = entry.amounts.standard;
+    entry.amounts = { ...entry.amounts, standard: [{ ...first, fee: `${entry.fees}: ${rest}` }, ...others], reduced: [] };
+  });
+  await expect(cell.locator(".sme-amount-standard").first().locator(".sme-amount-fee")).toHaveText(rest);
+  await expectStandardFee(cell, entry, "fee starts with the row's fee");
+});
+
+test("PCT route: more than MORE_FEES_OVER standard fees: the first MORE_FEES_SHOWN show, the rest in a closed More fees box", async ({ page }) => {
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first] = entry.amounts.standard;
+    const fees = Array.from({ length: MORE_FEES_OVER + 1 }, (_, index) => ({ ...first, fee: `${first.fee} ${index + 1}`, amount: 100 + index }));
+    entry.amounts = { ...entry.amounts, standard: fees, reduced: [] };
+  });
+  const hidden = entry.amounts.standard.length - MORE_FEES_SHOWN;
+  const box = cell.locator("details.sme-amounts-more");
+  await expect(box.locator("> summary")).toHaveText(`More fees (${hidden})`);
+  await expect(box.locator("> summary")).toHaveAttribute("aria-label", `More fees (${hidden}) for ${entry.fees}`);
+  expect(await isOpen(box)).toBe(false);
+  await expect(cell.locator(".sme-amount-standard").first()).toBeVisible();
+  await expect(cell.locator(".sme-amount-standard").nth(MORE_FEES_SHOWN)).toBeHidden();
+  expect(await box.locator(".sme-amount-fee").allTextContents()).toEqual(entry.amounts.standard.slice(MORE_FEES_SHOWN).map((fee) => fee.fee));
+  await expectStandardFee(cell, entry, "long fee list");
+});
+
+test("PCT route: MORE_FEES_OVER standard fees or fewer all show, no More fees box", async ({ page }) => {
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first] = entry.amounts.standard;
+    const fees = Array.from({ length: MORE_FEES_OVER }, (_, index) => ({ ...first, fee: `${first.fee} ${index + 1}`, amount: 100 + index }));
+    entry.amounts = { ...entry.amounts, standard: fees, reduced: [] };
+  });
+  await expect(cell.locator("details.sme-amounts-more")).toHaveCount(0);
+  for (const index of entry.amounts.standard.keys()) await expect(cell.locator(".sme-amount-standard").nth(index)).toBeVisible();
+  await expectStandardFee(cell, entry, "short fee list");
+});
+
+test("PCT route: fold lines keep the per-claim amount, for reduced amounts and other currencies alike", async ({ page }) => {
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first] = entry.amounts.standard;
+    const otherCurrency = entry.amounts.standard.some((fee) => fee.currency === "CHF") ? "EUR" : "CHF";
+    entry.amounts = { ...entry.amounts,
+      reduced: [{ fee: first.fee, amount: 1234, currency: otherCurrency, category: "small entity", plus_per_claim: 12 }],
+      other_currencies: [{ fee: first.fee, amount: 2468, currency: otherCurrency, where: "Annex D", plus_per_claim: 24 }] };
+  });
+  const [first] = entry.amounts.standard;
+  const currency = entry.amounts.reduced[0].currency;
+  const shortName = shortFee(first.fee, entry.fees);
+  const named = shortName ? `, ${shortName}` : "";
+  expect(await cell.locator("details.sme-amounts-other .sme-amount-other").allTextContents()).toEqual([
+    `${money(1234, currency)} plus ${money(12, currency)} per claim, small entity${named}`,
+    `${money(2468, currency)} plus ${money(24, currency)} per claim${named} (Annex D)`]);
+  await expectStandardFee(cell, entry, "per claim in the fold");
+});
+
+test("PCT route: a reduced amount joins its standard fee's line; one in another currency goes to Other currencies with its category", async ({ page }) => {
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first] = entry.amounts.standard;
+    const otherCurrency = entry.amounts.standard.some((fee) => fee.currency === "CHF") ? "EUR" : "CHF";
+    entry.amounts = { ...entry.amounts, reduced: [
+      { fee: first.fee, amount: 40, currency: first.currency, category: "small entity" },
+      { fee: first.fee, amount: 1234, currency: otherCurrency, category: "small entity" }] };
+  });
+  const [first] = entry.amounts.standard;
+  const other = entry.amounts.reduced[1];
+  await expect(cell.locator(".sme-amount-standard .sme-amount-value").first()).toHaveText(`${money(first.amount, first.currency)} · small entity 40`);
+  const shortName = shortFee(first.fee, entry.fees);
+  await expect(cell.locator("details.sme-amounts-other .sme-amount-other").first())
+    .toHaveText(`${money(1234, other.currency)}, small entity${shortName ? `, ${shortName}` : ""}`);
+  await expectStandardFee(cell, entry, "reduced in another currency");
 });
 
 test("other PCT offices: the counts line equals the counts from the data, each not-assessed reason named", async ({ page }) => {
@@ -899,6 +1045,8 @@ test("print opens every box; afterprint closes only the ones it opened", async (
   const amountsTotal = await amountsBoxes.count();
   expect(amountsTotal).toBeGreaterThan(0);
   await expect(page.locator("details.sme-amounts-box:not([open])")).toHaveCount(0);
+  expect(await page.locator("details.sme-amounts-more").count()).toBeGreaterThan(0);
+  await expect(page.locator("details.sme-amounts-more:not([open])")).toHaveCount(0);
   await expect(page.locator("nav.sme-toc")).toBeHidden();
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await page.emulateMedia({ media: "screen" });
