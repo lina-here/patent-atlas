@@ -95,16 +95,16 @@ test("every card on country and office pages has a source line and a citation wi
   const ips = manifest.releases.ips.replace(/^Last updated:\s*/i, "");
   await expect(page.locator('.chart-card[data-chart="pct-origin"] .source-line')).toContainText(pmh);
   await expect(page.locator('.chart-card[data-chart="origin-apps"] .source-line')).toContainText(ips);
-  // the tiles card mixes both tabs: one source line each, and its citation names both releases
+  // the tiles card mixes both tabs: one source line each (one when both tabs share a release), and its citation names both releases
   const tilesCard = page.locator('.chart-card[data-chart="entity-tiles"]');
-  await expect(tilesCard.locator(".source-line")).toHaveCount(2);
+  await expect(tilesCard.locator(".source-line")).toHaveCount(ips === pmh ? 1 : 2);
   await tilesCard.getByRole("button", { name: "Cite this", exact: true }).click();
   await expect(tilesCard.locator(".cite-text")).toContainText(ips);
   await expect(tilesCard.locator(".cite-text")).toContainText(pmh);
   const originCard = page.locator('.chart-card[data-chart="origin-apps"]');
   await originCard.getByRole("button", { name: "Cite this", exact: true }).click();
   await expect(originCard.locator(".cite-text")).toContainText(ips);
-  await expect(originCard.locator(".cite-text")).not.toContainText(pmh);
+  if (ips !== pmh) await expect(originCard.locator(".cite-text")).not.toContainText(pmh); // same text when both tabs share a release
 });
 
 test("rank tiles name what each series ranks among, as the methods page does", async ({ page }) => {

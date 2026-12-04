@@ -169,7 +169,9 @@ test("share-shift: an origin with no share in the base year is listed under the 
   await expect(card.locator('svg g[aria-label="bar"] rect')).toHaveCount(plotted().length - 1);
   await expect(card.locator('svg g[aria-label="y-axis tick label"] text', { hasText: missing.label })).toHaveCount(0);
   await openNotes(card);
-  await expect(card.locator(".chart-footnote", { hasText: "Not plotted" })).toHaveText(`Not plotted, no data ${shift.base_year}: ${missing.label}.`);
+  // DE (set blank here) plus any origin WIPO itself leaves blank in the base year, in row order
+  const notPlotted = shift.rows.filter((row: Row) => row.code === "DE" || row.share_base === null).map((row: Row) => row.label);
+  await expect(card.locator(".chart-footnote", { hasText: "Not plotted" })).toHaveText(`Not plotted, no data ${shift.base_year}: ${notPlotted.join(", ")}.`);
   await card.getByRole("button", { name: "Show figures", exact: true }).click();
   await expect(card.locator("tbody tr")).toHaveCount(shift.rows.length);
 });

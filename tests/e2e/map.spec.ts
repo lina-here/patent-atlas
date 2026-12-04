@@ -697,8 +697,9 @@ test("ratio bins: every country's bin equals the oracle from the file and config
 });
 
 test("a computed cell's tooltip and table row name the computed basis; a WIPO cell names WIPO", async ({ page }) => {
-  const file = ratioFile("per_gdp");
-  expect(file.computed.BT).toContain(2024); // data guard: BT 2024 is one of two computed per-GDP values
+  // the test marks BT 2024 computed itself: which cells WIPO leaves blank changes with each release
+  expect(ratioFile("per_gdp").values.BT["2024"]).not.toBeNull();
+  await patchData(page, "map/per_gdp.json", (data) => { data.computed.BT = [2024]; });
   await page.goto("/?metric=per_gdp&year=2024");
   await expect(map(page).locator('[data-code="BT"] title')).toContainText(`Basis: ${COMPUTED_BASIS}`);
   await expect(swiss(page).locator("title")).toContainText("Basis: WIPO");
