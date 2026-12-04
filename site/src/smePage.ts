@@ -295,8 +295,9 @@ function standardCell(amounts: SmePctAmounts, rowFee: string, feeLabel: string):
   const named = (fee: string): string => (shortFeeName(fee, rowFee) ? `, ${shortFeeName(fee, rowFee)}` : "");
   const other = [
     ...reducedFees.filter((_, at) => owner[at] === -1)
-      .map((fee) => amountLine("sme-amount-other", `${money(fee.amount, fee.currency)}, ${fee.category}${named(fee.fee)}`)),
-    ...list(amounts.other_currencies).map((fee) => amountLine("sme-amount-other", `${money(fee.amount, fee.currency)}${named(fee.fee)} (${fee.where})`)),
+      .map((fee) => amountLine("sme-amount-other", `${money(fee.amount, fee.currency)}${perClaim(fee, fee.currency)}, ${fee.category}${named(fee.fee)}`)),
+    ...list(amounts.other_currencies)
+      .map((fee) => amountLine("sme-amount-other", `${money(fee.amount, fee.currency)}${perClaim(fee, fee.currency)}${named(fee.fee)} (${fee.where})`)),
   ];
   return [
     standard.length ? standard.slice(0, standard.length > MORE_FEES_OVER ? MORE_FEES_SHOWN : standard.length)
