@@ -550,6 +550,9 @@ function expectedAmounts(item: GuideCited): { names: string[]; values: string[];
   return { names: standard.map((base) => shortFee(base.fee, row)), values, fold };
 }
 const isOpen = (box: Locator): Promise<boolean> => box.evaluate((element) => (element as HTMLDetailsElement).open);
+/** Above MORE_FEES_OVER standard fees, the first MORE_FEES_SHOWN show and the rest fold (smePage.ts constants). */
+const MORE_FEES_OVER = Number(/^const MORE_FEES_OVER = (\d+);/m.exec(smeSource)![1]);
+const MORE_FEES_SHOWN = Number(/^const MORE_FEES_SHOWN = (\d+);/m.exec(smeSource)![1]);
 
 async function expectStandardFee(cell: Locator, item: GuideCited, where: string): Promise<void> {
   const amounts = item.amounts;
@@ -559,6 +562,18 @@ async function expectStandardFee(cell: Locator, item: GuideCited, where: string)
   else await expect(cell.locator(".sme-amount-none"), where).toHaveCount(0);
   const blocks = cell.locator(".sme-amount-standard");
   await expect(blocks, where).toHaveCount(amounts.standard.length);
+  // a long fee list: the first blocks show, the rest (data order) in a closed More fees box before Other currencies
+  const moreBox = cell.locator("details.sme-amounts-more");
+  if (amounts.standard.length > MORE_FEES_OVER) {
+    const hidden = amounts.standard.length - MORE_FEES_SHOWN;
+    await expect(moreBox.locator("> summary"), where).toHaveText(`More fees (${hidden})`);
+    await expect(moreBox.locator("> summary"), where).toHaveAttribute("aria-label", `More fees (${hidden}) for ${feeName(item)}`);
+    expect(await moreBox.locator(".sme-amount-standard .sme-amount-value").allTextContents(), where).toEqual(expected.values.slice(MORE_FEES_SHOWN));
+    await expect(cell.locator(".sme-amount-standard:not(details.sme-amounts-more .sme-amount-standard)"), where).toHaveCount(MORE_FEES_SHOWN);
+    expect(await isOpen(moreBox), where).toBe(false);
+    expect(await cell.locator("details.sme-amounts-box").evaluateAll((boxes) => boxes.map((box) => box.classList.contains("sme-amounts-more"))), where)
+      .toEqual(expected.fold.length ? [true, false] : [true]);
+  } else await expect(moreBox, where).toHaveCount(0);
   for (const [index, name] of expected.names.entries()) {
     const nameLine = blocks.nth(index).locator(".sme-amount-fee");
     if (name) await expect(nameLine, `${where} fee ${index}`).toHaveText(name);
@@ -677,6 +692,34 @@ test("PCT route: a standard fee named \"<row fee>: <rest>\" shows only the rest 
   });
   await expect(cell.locator(".sme-amount-standard").first().locator(".sme-amount-fee")).toHaveText(rest);
   await expectStandardFee(cell, entry, "fee starts with the row's fee");
+});
+
+test("PCT route: more than MORE_FEES_OVER standard fees: the first MORE_FEES_SHOWN show, the rest in a closed More fees box", async ({ page }) => {
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first] = entry.amounts.standard;
+    const fees = Array.from({ length: MORE_FEES_OVER + 1 }, (_, index) => ({ ...first, fee: `${first.fee} ${index + 1}`, amount: 100 + index }));
+    entry.amounts = { ...entry.amounts, standard: fees, reduced: [] };
+  });
+  const hidden = entry.amounts.standard.length - MORE_FEES_SHOWN;
+  const box = cell.locator("details.sme-amounts-more");
+  await expect(box.locator("> summary")).toHaveText(`More fees (${hidden})`);
+  await expect(box.locator("> summary")).toHaveAttribute("aria-label", `More fees (${hidden}) for ${entry.fees}`);
+  expect(await isOpen(box)).toBe(false);
+  await expect(cell.locator(".sme-amount-standard").first()).toBeVisible();
+  await expect(cell.locator(".sme-amount-standard").nth(MORE_FEES_SHOWN)).toBeHidden();
+  expect(await box.locator(".sme-amount-fee").allTextContents()).toEqual(entry.amounts.standard.slice(MORE_FEES_SHOWN).map((fee) => fee.fee));
+  await expectStandardFee(cell, entry, "long fee list");
+});
+
+test("PCT route: MORE_FEES_OVER standard fees or fewer all show, no More fees box", async ({ page }) => {
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first] = entry.amounts.standard;
+    const fees = Array.from({ length: MORE_FEES_OVER }, (_, index) => ({ ...first, fee: `${first.fee} ${index + 1}`, amount: 100 + index }));
+    entry.amounts = { ...entry.amounts, standard: fees, reduced: [] };
+  });
+  await expect(cell.locator("details.sme-amounts-more")).toHaveCount(0);
+  for (const index of entry.amounts.standard.keys()) await expect(cell.locator(".sme-amount-standard").nth(index)).toBeVisible();
+  await expectStandardFee(cell, entry, "short fee list");
 });
 
 test("PCT route: a reduced amount joins its standard fee's line; one in another currency goes to Other currencies with its category", async ({ page }) => {

@@ -245,6 +245,9 @@ function entryStatus(value: boolean | null): string {
 /** PCT table columns; cards use the same labels. */
 const PCT_HEADERS = ["Office", "Fee", "Reduction", "Standard fee", "Who qualifies", "Source"];
 const PCT_CELL_CLASSES = ["sme-fee-cell", "sme-reduction", "sme-standard", "sme-qualifies", "sme-source"];
+/** Above this many standard fees, the first MORE_FEES_SHOWN show and the rest fold into a closed More fees box. */
+const MORE_FEES_OVER = 4;
+const MORE_FEES_SHOWN = 3;
 /** One row's cells after the office, built fresh for the table and again for its card. */
 type PctRow = () => Child[][];
 
@@ -274,7 +277,7 @@ const perClaim = (fee: SmePctFee, currency: string): string => typeof fee.plus_p
   ? ` plus ${currency ? money(fee.plus_per_claim, currency) : AMOUNT_FORMAT.format(fee.plus_per_claim)} per claim` : "";
 
 /** Standard fee column: per standard fee its name (short, muted) over its amount, the reduced amounts in the same fee
- * and currency on that line; reduced amounts matching no standard fee and the other currencies in a closed box; then
+ * and currency on that line; a long list's tail in a closed More fees box; reduced amounts matching no standard fee and the other currencies in a closed box; then
  * the Guide parts cited with their update dates. All text and figures from `amounts`. `rowFee` = the row's own fee
  * name (no role), dropped from the fee names; `feeLabel` = the Fee column text, the box's accessible name. */
 function standardCell(amounts: SmePctAmounts, rowFee: string, feeLabel: string): Child[] {
@@ -296,7 +299,9 @@ function standardCell(amounts: SmePctAmounts, rowFee: string, feeLabel: string):
     ...list(amounts.other_currencies).map((fee) => amountLine("sme-amount-other", `${money(fee.amount, fee.currency)}${named(fee.fee)} (${fee.where})`)),
   ];
   return [
-    standard.length ? standard : h("span", { class: "sme-amount sme-amount-none" }, "No amount printed in the Guide"),
+    standard.length ? standard.slice(0, standard.length > MORE_FEES_OVER ? MORE_FEES_SHOWN : standard.length)
+      : h("span", { class: "sme-amount sme-amount-none" }, "No amount printed in the Guide"),
+    standard.length > MORE_FEES_OVER ? amountsBox("sme-amounts-more", "More fees", feeLabel, standard.slice(MORE_FEES_SHOWN)) : null,
     other.length ? amountsBox("sme-amounts-other", "Other currencies", feeLabel, other) : null,
     list(amounts.refs).map((ref) => [
       h("a", { class: "sme-guide-cite sme-amounts-ref", href: ref.url, rel: "noopener" }, ref.citation),
