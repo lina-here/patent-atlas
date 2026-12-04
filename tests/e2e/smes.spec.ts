@@ -514,52 +514,67 @@ const grouped = (amount: number): string => {
   return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${fraction === undefined ? "" : `.${fraction}`}`;
 };
 const money = (amount: number, currency: string): string => `${grouped(amount)} ${currency}`;
-const standardLine = (fee: AmountFee): string =>
-  `${fee.fee}: ${money(fee.amount, fee.currency)}${fee.plus_per_claim === undefined ? "" : ` plus ${money(fee.plus_per_claim, fee.currency)} per claim`}`;
-/** Reduced amounts fold into a closed box above this many lines (smePage.ts constant). */
-const REDUCED_FOLD_OVER = Number(/^const REDUCED_FOLD_OVER = (\d+);/m.exec(smeSource)![1]);
 /** Entries in table order: grouped by office, offices in first-appearance order, data order within each. */
 const tableOrder = <T extends { office: string }>(items: T[]): T[] => officesOf(items).flatMap((office) => items.filter((item) => item.office === office));
 const PHASE_ENTRIES: [string, string, GuideCited[]][] = [
   ["international", "International phase", [...pctData.pct_international, ...tableOrder(pctData.isa_ipea)]],
   ["national", "National or regional phase", tableOrder(pctData.national_phase)],
 ];
+type PctEntry = Partial<PctInternational & PctAuthority & PctNational>;
 /** The row's fee text as the Fee column shows it: WIPO `fee`, ISA/IPEA `role: fee`, national `fees`. */
 const feeName = (item: GuideCited): string => {
-  const entry = item as Partial<PctInternational & PctAuthority & PctNational>;
+  const entry = item as PctEntry;
   return entry.role !== undefined ? `${entry.role}: ${entry.fee}` : entry.fees ?? entry.fee ?? "";
 };
+/** The row's own fee name, without the role: WIPO and ISA/IPEA `fee`, national `fees`. */
+const rowFee = (item: GuideCited): string => (item as PctEntry).fees ?? (item as PctEntry).fee ?? "";
+/** A fee name as the Standard fee column shows it: none when it equals the row's fee, the rest after "<row fee>: ",
+ * else whole. */
+const shortFee = (name: string, row: string): string =>
+  name === row ? "" : name.startsWith(`${row}: `) ? name.slice(row.length + 2) : name;
+const perClaim = (fee: AmountFee, currency: string): string =>
+  fee.plus_per_claim === undefined ? "" : ` plus ${currency ? money(fee.plus_per_claim, currency) : grouped(fee.plus_per_claim)} per claim`;
+/** Expected lines: per standard fee its short name and amount line (reduced amounts in the same fee and currency
+ * merged in), then the fold's lines (reduced amounts matching no standard fee, then the other currencies). */
+function expectedAmounts(item: GuideCited): { names: string[]; values: string[]; fold: string[] } {
+  const { standard, reduced, other_currencies } = item.amounts;
+  const row = rowFee(item);
+  const owner = reduced.map((fee) => standard.findIndex((base) => base.fee === fee.fee && base.currency === fee.currency));
+  const values = standard.map((base, index) => `${money(base.amount, base.currency)}${perClaim(base, base.currency)}`
+    + reduced.filter((_, at) => owner[at] === index).map((fee) => ` · ${fee.category} ${grouped(fee.amount)}${perClaim(fee, "")}`).join(""));
+  const named = (text: string): string => (shortFee(text, row) ? `, ${shortFee(text, row)}` : "");
+  const fold = [
+    ...reduced.filter((_, at) => owner[at] === -1).map((fee) => `${money(fee.amount, fee.currency)}, ${fee.category}${named(fee.fee)}`),
+    ...other_currencies.map((fee) => `${money(fee.amount, fee.currency)}${named(fee.fee)} (${fee.where})`),
+  ];
+  return { names: standard.map((base) => shortFee(base.fee, row)), values, fold };
+}
 const isOpen = (box: Locator): Promise<boolean> => box.evaluate((element) => (element as HTMLDetailsElement).open);
 
 async function expectStandardFee(cell: Locator, item: GuideCited, where: string): Promise<void> {
   const amounts = item.amounts;
+  const expected = expectedAmounts(item);
   const texts = (selector: string): Promise<string[]> => cell.locator(selector).allTextContents();
   if (amounts.standard.length === 0) await expect(cell.locator(".sme-amount-none"), where).toHaveText("No amount printed in the Guide");
   else await expect(cell.locator(".sme-amount-none"), where).toHaveCount(0);
-  expect(await texts(".sme-amount-standard"), where).toEqual(amounts.standard.map(standardLine));
-  expect(await texts(".sme-amount-reduced"), where)
-    .toEqual(amounts.reduced.map((fee) => `${fee.category}, ${fee.fee}: ${money(fee.amount, fee.currency)}`));
-  const reducedBox = cell.locator("details.sme-amounts-reduced");
-  if (amounts.reduced.length > REDUCED_FOLD_OVER) {
-    await expect(reducedBox.locator("> summary"), where).toHaveText(`Reduced amounts (${amounts.reduced.length})`);
-    await expect(reducedBox.locator("> summary"), where).toHaveAttribute("aria-label", `Reduced amounts (${amounts.reduced.length}) for ${feeName(item)}`);
-    await expect(reducedBox.locator(".sme-amount-reduced"), where).toHaveCount(amounts.reduced.length);
-    expect(await isOpen(reducedBox), where).toBe(false);
-    await expect(cell.locator(".sme-amounts-label"), where).toHaveCount(0);
-  } else {
-    await expect(reducedBox, where).toHaveCount(0);
-    if (amounts.reduced.length) await expect(cell.locator(".sme-amounts-label"), where).toHaveText("Reduced amounts");
-    else await expect(cell.locator(".sme-amounts-label"), where).toHaveCount(0);
+  const blocks = cell.locator(".sme-amount-standard");
+  await expect(blocks, where).toHaveCount(amounts.standard.length);
+  for (const [index, name] of expected.names.entries()) {
+    const nameLine = blocks.nth(index).locator(".sme-amount-fee");
+    if (name) await expect(nameLine, `${where} fee ${index}`).toHaveText(name);
+    else await expect(nameLine, `${where} fee ${index}`).toHaveCount(0);
   }
+  expect(await texts(".sme-amount-standard .sme-amount-value"), where).toEqual(expected.values);
+  // no separate reduced lines, label or fold: reduced amounts sit on their standard fee's line or in Other currencies
+  await expect(cell.locator(".sme-amounts-label, details.sme-amounts-reduced, .sme-amount-reduced"), where).toHaveCount(0);
   const otherBox = cell.locator("details.sme-amounts-other");
-  if (amounts.other_currencies.length) {
-    await expect(otherBox.locator("> summary"), where).toHaveText(`Other currencies (${amounts.other_currencies.length})`);
-    await expect(otherBox.locator("> summary"), where).toHaveAttribute("aria-label", `Other currencies (${amounts.other_currencies.length}) for ${feeName(item)}`);
-    expect(await otherBox.locator(".sme-amount-other").allTextContents(), where)
-      .toEqual(amounts.other_currencies.map((fee) => `${money(fee.amount, fee.currency)}, ${fee.fee} (${fee.where})`));
+  if (expected.fold.length) {
+    await expect(otherBox.locator("> summary"), where).toHaveText(`Other currencies (${expected.fold.length})`);
+    await expect(otherBox.locator("> summary"), where).toHaveAttribute("aria-label", `Other currencies (${expected.fold.length}) for ${feeName(item)}`);
+    expect(await otherBox.locator(".sme-amount-other").allTextContents(), where).toEqual(expected.fold);
     expect(await isOpen(otherBox), where).toBe(false);
   } else await expect(otherBox, where).toHaveCount(0);
-  await expect(cell.locator(".sme-amount-other"), where).toHaveCount(amounts.other_currencies.length);
+  await expect(cell.locator(".sme-amount-other"), where).toHaveCount(expected.fold.length);
   const refs = cell.locator("a.sme-guide-cite");
   expect(await refs.allTextContents(), where).toEqual(amounts.refs.map((ref) => ref.citation));
   expect(await refs.evaluateAll((links) => links.map((link) => link.getAttribute("href"))), where).toEqual(amounts.refs.map((ref) => ref.url));
@@ -624,10 +639,61 @@ test("PCT route: amounts keep every digit the data gives, thousands grouped", as
   await openSmes(page, "#sme-pct");
   const cell = page.locator("section#sme-pct").getByRole("table", { name: "National or regional phase" })
     .locator(`tbody[data-office="${entry.office}"] tr`).first().locator("td.sme-standard");
-  const line = await cell.locator(".sme-amount-standard").first().textContent();
-  expect(line).toBe(`${first.fee}: 1,234.56789 ${first.currency}`);
-  expect(line!.slice(`${first.fee}: `.length).split(" ")[0].replace(/,/g, "")).toBe(String(1234.56789));
+  const line = await cell.locator(".sme-amount-standard .sme-amount-value").first().textContent();
+  expect(line!.startsWith(`1,234.56789 ${first.currency}`)).toBe(true);
+  expect(line!.split(" ")[0].replace(/,/g, "")).toBe(String(1234.56789));
   await expectStandardFee(cell, entry, "fractional amount");
+});
+
+/** The national table's first row cell, its data entry with `edit` applied (served in place of the data). */
+async function editedNationalCell(page: Page, edit: (entry: PctNational) => void): Promise<[Locator, PctNational]> {
+  const data = clone();
+  const entry = data.pct.national_phase[0];
+  edit(entry);
+  await servePolicies(page, data);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSmes(page, "#sme-pct");
+  const cell = page.locator("section#sme-pct").getByRole("table", { name: "National or regional phase" })
+    .locator(`tbody[data-office="${entry.office}"] tr`).first().locator("td.sme-standard");
+  return [cell, entry];
+}
+
+test("PCT route: a standard fee named as the row's fee shows no name line, only its amount", async ({ page }) => {
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first, ...rest] = entry.amounts.standard;
+    entry.amounts = { ...entry.amounts, standard: [{ ...first, fee: entry.fees }, ...rest], reduced: [] };
+  });
+  const block = cell.locator(".sme-amount-standard").first();
+  await expect(block.locator(".sme-amount-fee")).toHaveCount(0);
+  await expect(block.locator(".sme-amount-value")).toHaveText(money(entry.amounts.standard[0].amount, entry.amounts.standard[0].currency));
+  await expectStandardFee(cell, entry, "fee equals the row's fee");
+});
+
+test("PCT route: a standard fee named \"<row fee>: <rest>\" shows only the rest as its name", async ({ page }) => {
+  const rest = "for online filings";
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first, ...others] = entry.amounts.standard;
+    entry.amounts = { ...entry.amounts, standard: [{ ...first, fee: `${entry.fees}: ${rest}` }, ...others], reduced: [] };
+  });
+  await expect(cell.locator(".sme-amount-standard").first().locator(".sme-amount-fee")).toHaveText(rest);
+  await expectStandardFee(cell, entry, "fee starts with the row's fee");
+});
+
+test("PCT route: a reduced amount joins its standard fee's line; one in another currency goes to Other currencies with its category", async ({ page }) => {
+  const [cell, entry] = await editedNationalCell(page, (entry) => {
+    const [first] = entry.amounts.standard;
+    const otherCurrency = entry.amounts.standard.some((fee) => fee.currency === "CHF") ? "EUR" : "CHF";
+    entry.amounts = { ...entry.amounts, reduced: [
+      { fee: first.fee, amount: 40, currency: first.currency, category: "small entity" },
+      { fee: first.fee, amount: 1234, currency: otherCurrency, category: "small entity" }] };
+  });
+  const [first] = entry.amounts.standard;
+  const other = entry.amounts.reduced[1];
+  await expect(cell.locator(".sme-amount-standard .sme-amount-value").first()).toHaveText(`${money(first.amount, first.currency)} · small entity 40`);
+  const shortName = shortFee(first.fee, entry.fees);
+  await expect(cell.locator("details.sme-amounts-other .sme-amount-other").first())
+    .toHaveText(`${money(1234, other.currency)}, small entity${shortName ? `, ${shortName}` : ""}`);
+  await expectStandardFee(cell, entry, "reduced in another currency");
 });
 
 test("other PCT offices: the counts line equals the counts from the data, each not-assessed reason named", async ({ page }) => {

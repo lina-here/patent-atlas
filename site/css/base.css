@@ -758,10 +758,11 @@ input {
 .sme-pct-card dd { margin: 0 0 var(--space-2); }
 .sme-pct-card strong { display: block; }
 .sme-pct-wide { margin-top: var(--space-4); font-family: var(--font-ui); font-size: var(--size-small); }
-/* Standard fee column: one line per amount; reduced amounts (when long) and other currencies in boxes closed by default */
-.sme-amount, .sme-amounts-label { display: block; }
+/* Standard fee column: per standard fee its name (muted, small) over its amount line; other currencies in a box closed by default */
+.sme-amount, .sme-amount-fee, .sme-amount-value { display: block; }
 .sme-amount + .sme-amount { margin-top: var(--space-1); }
-.sme-amounts-label, .sme-amounts-box > summary { margin-top: var(--space-1); color: var(--muted); }
+.sme-amount-fee { color: var(--muted); font-size: var(--size-small); }
+.sme-amounts-box > summary { margin-top: var(--space-1); color: var(--muted); }
 .sme-amounts-box > summary { cursor: pointer; }
 .sme-amounts-box > summary:hover { color: var(--ink); }
 .sme-amounts-ref { display: block; margin-top: var(--space-1); }
