@@ -170,7 +170,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         },
         "share": {
           "1980": null,
@@ -217,7 +218,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         },
         "yoy": {
           "1981": null,
@@ -263,7 +265,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         },
         "yoy_null_reason": {}
       },
@@ -313,7 +316,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         },
         "resident": {
           "1980": null,
@@ -360,7 +364,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         },
         "total": {
           "1980": null,
@@ -407,7 +412,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         }
       }
     },
@@ -461,7 +467,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         },
         "yoy": {
           "1981": null,
@@ -507,7 +514,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         },
         "yoy_null_reason": {}
       },
@@ -557,7 +565,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         },
         "resident": {
           "1980": null,
@@ -604,7 +613,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         },
         "total": {
           "1980": null,
@@ -651,7 +661,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         }
       }
     },
@@ -771,7 +782,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by filing office",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "origin_apps": {
       "entity": "AN",
@@ -779,7 +790,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "pct_origin": {
       "entity": "AN",

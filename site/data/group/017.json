@@ -383,7 +383,8 @@
         "2021": 5,
         "2022": 4,
         "2023": 5,
-        "2024": 5
+        "2024": 5,
+        "2025": 4
       },
       "value": {
         "1990": null,
@@ -420,7 +421,8 @@
         "2021": 35.5,
         "2022": 24.1,
         "2023": 20.7,
-        "2024": 31.9
+        "2024": 31.9,
+        "2025": 12.7
       }
     },
     "per_million": {
@@ -476,7 +478,8 @@
         "2021": 5,
         "2022": 4,
         "2023": 5,
-        "2024": 5
+        "2024": 5,
+        "2025": 4
       },
       "value": {
         "1990": null,
@@ -513,7 +516,8 @@
         "2021": 1.6,
         "2022": 1.2,
         "2023": 0.9,
-        "2024": 1.4
+        "2024": 1.4,
+        "2025": 0.8
       }
     }
   },
@@ -547,25 +551,24 @@
         "2013": "none_reported"
       },
       "panel": {
-        "first": 2015,
-        "last": 2024,
+        "first": 2016,
+        "last": 2025,
         "members": [
-          "CF",
           "CG",
           "CM",
           "GA"
         ],
         "total": {
-          "2015": 40,
-          "2016": 62,
-          "2017": 44,
-          "2018": 62,
-          "2019": 52,
-          "2020": 65,
-          "2021": 101,
-          "2022": 66,
-          "2023": 61,
-          "2024": 93
+          "2016": 61,
+          "2017": 41,
+          "2018": 59,
+          "2019": 51,
+          "2020": 61,
+          "2021": 100,
+          "2022": 65,
+          "2023": 60,
+          "2024": 91,
+          "2025": 80
         }
       },
       "reporting": {
@@ -613,7 +616,8 @@
         "2021": 6,
         "2022": 5,
         "2023": 5,
-        "2024": 5
+        "2024": 5,
+        "2025": 5
       },
       "source": {
         "entity": null,
@@ -621,7 +625,7 @@
         "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
         "tab": "ips",
         "url": "https://www3.wipo.int/ipstats/",
-        "years": "1980-2024"
+        "years": "1980-2025"
       },
       "total": {
         "1980": null,
@@ -668,7 +672,8 @@
         "2021": 106,
         "2022": 73,
         "2023": 63,
-        "2024": 97
+        "2024": 97,
+        "2025": 95
       }
     },
     "pct_origin": {
@@ -782,7 +787,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "pct_origin": {
       "entity": null,

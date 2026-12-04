@@ -262,23 +262,24 @@
         "2005": null,
         "2006": null,
         "2007": null,
-        "2008": 25.2,
+        "2008": 24.0,
         "2009": null,
-        "2010": 200.4,
-        "2011": 168.5,
-        "2012": 319.6,
-        "2013": 192.2,
-        "2014": 106.1,
-        "2015": 183.1,
-        "2016": 77.0,
+        "2010": 190.6,
+        "2011": 160.3,
+        "2012": 304.1,
+        "2013": 182.9,
+        "2014": 101.0,
+        "2015": 174.2,
+        "2016": 73.2,
         "2017": null,
-        "2018": 21.4,
-        "2019": 109.1,
-        "2020": 40.1,
+        "2018": 20.3,
+        "2019": 103.8,
+        "2020": 38.2,
         "2021": null,
-        "2022": 46.1,
-        "2023": 49.5,
-        "2024": 119.9
+        "2022": 43.9,
+        "2023": 47.1,
+        "2024": 114.1,
+        "2025": 138.8
       }
     },
     "per_million": {
@@ -318,7 +319,8 @@
         "2021": "below_wipo_threshold",
         "2022": "below_wipo_threshold",
         "2023": "below_wipo_threshold",
-        "2024": "below_wipo_threshold"
+        "2024": "below_wipo_threshold",
+        "2025": "below_wipo_threshold"
       },
       "value": {
         "1990": null,
@@ -355,14 +357,15 @@
         "2021": null,
         "2022": null,
         "2023": null,
-        "2024": null
+        "2024": null,
+        "2025": null
       }
     }
   },
   "series": {
     "office_apps": {
       "derived": {
-        "cagr10": 2.1,
+        "cagr10": -0.9,
         "rank": {
           "2008": 48,
           "2010": 84,
@@ -377,8 +380,9 @@
           "2019": 117,
           "2020": 135,
           "2022": 132,
-          "2023": 127,
-          "2024": 118
+          "2023": 128,
+          "2024": 118,
+          "2025": 114
         },
         "resident_share": {
           "1980": null,
@@ -425,7 +429,8 @@
           "2021": null,
           "2022": 100.0,
           "2023": 100.0,
-          "2024": 93.75
+          "2024": 93.75,
+          "2025": 95.24
         },
         "share": {
           "1980": null,
@@ -472,7 +477,8 @@
           "2021": null,
           "2022": 0.0,
           "2023": 0.0,
-          "2024": 0.0
+          "2024": 0.0,
+          "2025": 0.0
         },
         "yoy": {
           "1981": null,
@@ -518,7 +524,8 @@
           "2021": null,
           "2022": null,
           "2023": 14.3,
-          "2024": 100.0
+          "2024": 100.0,
+          "2025": 31.3
         },
         "yoy_null_reason": {}
       },
@@ -568,7 +575,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": 1
+          "2024": 1,
+          "2025": 1
         },
         "resident": {
           "1980": null,
@@ -615,7 +623,8 @@
           "2021": null,
           "2022": 7,
           "2023": 8,
-          "2024": 15
+          "2024": 15,
+          "2025": 20
         },
         "total": {
           "1980": null,
@@ -662,13 +671,14 @@
           "2021": null,
           "2022": 7,
           "2023": 8,
-          "2024": 16
+          "2024": 16,
+          "2025": 21
         }
       }
     },
     "origin_apps": {
       "derived": {
-        "cagr10": 2.9,
+        "cagr10": 2.6,
         "rank": {
           "2008": 98,
           "2010": 93,
@@ -683,7 +693,8 @@
           "2020": 110,
           "2022": 119,
           "2023": 114,
-          "2024": 111
+          "2024": 113,
+          "2025": 103
         },
         "resident_share": {},
         "share": {
@@ -731,7 +742,8 @@
           "2021": null,
           "2022": 0.0,
           "2023": 0.0,
-          "2024": 0.0
+          "2024": 0.0,
+          "2025": 0.0
         },
         "yoy": {
           "1981": null,
@@ -777,7 +789,8 @@
           "2021": null,
           "2022": null,
           "2023": 54.5,
-          "2024": 17.6
+          "2024": 17.6,
+          "2025": 100.0
         },
         "yoy_null_reason": {}
       },
@@ -827,7 +840,8 @@
           "2021": 8,
           "2022": 4,
           "2023": 9,
-          "2024": null
+          "2024": null,
+          "2025": 15
         },
         "resident": {
           "1980": null,
@@ -874,7 +888,8 @@
           "2021": null,
           "2022": 7,
           "2023": 8,
-          "2024": 20
+          "2024": 20,
+          "2025": 25
         },
         "total": {
           "1980": null,
@@ -921,7 +936,8 @@
           "2021": null,
           "2022": 11,
           "2023": 17,
-          "2024": 20
+          "2024": 20,
+          "2025": 40
         }
       }
     },
@@ -1055,7 +1071,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by filing office",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "origin_apps": {
       "entity": "ME",
@@ -1063,7 +1079,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "pct_origin": {
       "entity": "ME",
@@ -1088,7 +1104,7 @@
       "query": "Patent tab; indicator: resident applications per 100 billion USD GDP (by origin); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1990-2024"
+      "years": "1990-2025"
     },
     "per_million": {
       "entity": "ME",
@@ -1096,7 +1112,7 @@
       "query": "Patent tab; indicator: resident applications per million population (by origin); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1990-2024"
+      "years": "1990-2025"
     },
     "women_any": {
       "description": "PCT applications with at least one woman inventor, by publication year",

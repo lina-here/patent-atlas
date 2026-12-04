@@ -1,6 +1,34 @@
 [
   {
     "changed": [
+      "office_apps",
+      "origin_apps",
+      "pct_monthly",
+      "pct_origin",
+      "pct_per_million",
+      "pct_publications",
+      "per_gdp",
+      "per_million",
+      "pipeline",
+      "wdi",
+      "wipo_release",
+      "women_any",
+      "women_any_by_field",
+      "women_share"
+    ],
+    "pipeline_sha": "e3631424b7bdb09ea363e56e0ebb80c3f8de3726",
+    "version": "2026-12-04",
+    "wdi_last_updated": {
+      "gdp_ppp": "2026-11-11",
+      "population": "2026-11-11"
+    },
+    "wipo_releases": {
+      "ips": "Last updated: November 2026",
+      "pmh": "Last updated: November 2026"
+    }
+  },
+  {
+    "changed": [
       "pipeline"
     ],
     "pipeline_sha": "8dbc49da8f799a130ffb30c9429d6c197a668345",

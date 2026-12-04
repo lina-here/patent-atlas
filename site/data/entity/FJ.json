@@ -254,8 +254,7 @@
         "2020": "below_wipo_threshold",
         "2021": "below_wipo_threshold",
         "2022": "no_applications",
-        "2023": "no_applications",
-        "2024": "no_applications"
+        "2023": "no_applications"
       },
       "value": {
         "1990": null,
@@ -292,7 +291,8 @@
         "2021": null,
         "2022": null,
         "2023": null,
-        "2024": null
+        "2024": 23.8,
+        "2025": 23.0
       }
     },
     "per_million": {
@@ -332,7 +332,8 @@
         "2021": "below_wipo_threshold",
         "2022": "below_wipo_threshold",
         "2023": "below_wipo_threshold",
-        "2024": "below_wipo_threshold"
+        "2024": "below_wipo_threshold",
+        "2025": "below_wipo_threshold"
       },
       "value": {
         "1990": null,
@@ -369,7 +370,8 @@
         "2021": null,
         "2022": null,
         "2023": null,
-        "2024": null
+        "2024": null,
+        "2025": null
       }
     }
   },
@@ -381,7 +383,10 @@
           "1980": 80,
           "1981": 73,
           "1985": 77,
-          "1986": 71
+          "1986": 71,
+          "2023": 129,
+          "2024": 125,
+          "2025": 118
         },
         "resident_share": {
           "1980": 15.38,
@@ -428,7 +433,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": 42.86,
+          "2025": 20.0
         },
         "share": {
           "1980": null,
@@ -474,8 +480,9 @@
           "2020": null,
           "2021": null,
           "2022": null,
-          "2023": null,
-          "2024": null
+          "2023": 0.0,
+          "2024": 0.0,
+          "2025": 0.0
         },
         "yoy": {
           "1981": 7.7,
@@ -521,7 +528,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": 0.0,
+          "2025": 114.3
         },
         "yoy_null_reason": {}
       },
@@ -570,8 +578,9 @@
           "2020": null,
           "2021": null,
           "2022": null,
-          "2023": null,
-          "2024": null
+          "2023": 7,
+          "2024": 4,
+          "2025": 12
         },
         "resident": {
           "1980": 2,
@@ -618,7 +627,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": 3,
+          "2025": 3
         },
         "total": {
           "1980": 13,
@@ -664,8 +674,9 @@
           "2020": null,
           "2021": null,
           "2022": null,
-          "2023": null,
-          "2024": null
+          "2023": 7,
+          "2024": 7,
+          "2025": 15
         }
       }
     },
@@ -673,7 +684,10 @@
       "derived": {
         "cagr10": null,
         "rank": {
-          "1980": 67
+          "1980": 67,
+          "2023": 113,
+          "2024": 135,
+          "2025": 133
         },
         "resident_share": {},
         "share": {
@@ -720,8 +734,9 @@
           "2020": null,
           "2021": null,
           "2022": null,
-          "2023": null,
-          "2024": null
+          "2023": 0.0,
+          "2024": 0.0,
+          "2025": 0.0
         },
         "yoy": {
           "1981": null,
@@ -767,7 +782,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": -83.3,
+          "2025": 33.3
         },
         "yoy_null_reason": {}
       },
@@ -817,7 +833,8 @@
           "2021": null,
           "2022": 4,
           "2023": 18,
-          "2024": null
+          "2024": null,
+          "2025": 1
         },
         "resident": {
           "1980": 2,
@@ -864,7 +881,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": 3,
+          "2025": 3
         },
         "total": {
           "1980": 2,
@@ -910,8 +928,9 @@
           "2020": null,
           "2021": null,
           "2022": null,
-          "2023": null,
-          "2024": null
+          "2023": 18,
+          "2024": 3,
+          "2025": 4
         }
       }
     },
@@ -1037,7 +1056,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by filing office",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "origin_apps": {
       "entity": "FJ",
@@ -1045,7 +1064,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "pct_origin": {
       "entity": "FJ",
@@ -1070,7 +1089,7 @@
       "query": "Patent tab; indicator: resident applications per 100 billion USD GDP (by origin); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1990-2024"
+      "years": "1990-2025"
     },
     "per_million": {
       "entity": "FJ",
@@ -1078,7 +1097,7 @@
       "query": "Patent tab; indicator: resident applications per million population (by origin); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1990-2024"
+      "years": "1990-2025"
     },
     "women_any": {
       "description": "PCT applications with at least one woman inventor, by publication year",

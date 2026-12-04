@@ -221,7 +221,9 @@
     },
     "per_gdp": {
       "computed": [],
-      "null_reason": {},
+      "null_reason": {
+        "2025": "no_applications"
+      },
       "value": {
         "1990": 39.4,
         "1991": 43.6,
@@ -257,12 +259,15 @@
         "2021": 4.3,
         "2022": 3.2,
         "2023": 1.8,
-        "2024": 3.4
+        "2024": 3.4,
+        "2025": null
       }
     },
     "per_million": {
       "computed": [],
-      "null_reason": {},
+      "null_reason": {
+        "2025": "no_applications"
+      },
       "value": {
         "1990": 3.0,
         "1991": 3.3,
@@ -298,14 +303,15 @@
         "2021": 0.5,
         "2022": 0.4,
         "2023": 0.2,
-        "2024": 0.4
+        "2024": 0.4,
+        "2025": null
       }
     }
   },
   "series": {
     "office_apps": {
       "derived": {
-        "cagr10": -1.9,
+        "cagr10": null,
         "rank": {
           "1982": 49,
           "1984": 55,
@@ -395,7 +401,8 @@
           "2021": 3.49,
           "2022": 2.42,
           "2023": 1.46,
-          "2024": 3.24
+          "2024": 3.24,
+          "2025": null
         },
         "share": {
           "1980": null,
@@ -442,7 +449,8 @@
           "2021": 0.01,
           "2022": 0.01,
           "2023": 0.01,
-          "2024": 0.01
+          "2024": 0.01,
+          "2025": null
         },
         "yoy": {
           "1981": null,
@@ -488,7 +496,8 @@
           "2021": 21.7,
           "2022": 12.0,
           "2023": -5.2,
-          "2024": -9.9
+          "2024": -9.9,
+          "2025": null
         },
         "yoy_null_reason": {}
       },
@@ -538,7 +547,8 @@
           "2021": 249,
           "2022": 282,
           "2023": 270,
-          "2024": 239
+          "2024": 239,
+          "2025": null
         },
         "resident": {
           "1980": null,
@@ -585,7 +595,8 @@
           "2021": 9,
           "2022": 7,
           "2023": 4,
-          "2024": 8
+          "2024": 8,
+          "2025": null
         },
         "total": {
           "1980": null,
@@ -632,13 +643,14 @@
           "2021": 258,
           "2022": 289,
           "2023": 274,
-          "2024": 247
+          "2024": 247,
+          "2025": null
         }
       }
     },
     "origin_apps": {
       "derived": {
-        "cagr10": 0.0,
+        "cagr10": null,
         "rank": {
           "1982": 50,
           "1985": 40,
@@ -679,8 +691,8 @@
           "2020": 116,
           "2021": 113,
           "2022": 123,
-          "2023": 127,
-          "2024": 114
+          "2023": 129,
+          "2024": 116
         },
         "resident_share": {},
         "share": {
@@ -728,7 +740,8 @@
           "2021": 0.0,
           "2022": 0.0,
           "2023": 0.0,
-          "2024": 0.0
+          "2024": 0.0,
+          "2025": null
         },
         "yoy": {
           "1981": null,
@@ -774,7 +787,8 @@
           "2021": 0.0,
           "2022": -33.3,
           "2023": -10.0,
-          "2024": 66.7
+          "2024": 66.7,
+          "2025": null
         },
         "yoy_null_reason": {}
       },
@@ -824,7 +838,8 @@
           "2021": 6,
           "2022": 3,
           "2023": 5,
-          "2024": 7
+          "2024": 7,
+          "2025": 6
         },
         "resident": {
           "1980": null,
@@ -871,7 +886,8 @@
           "2021": 9,
           "2022": 7,
           "2023": 4,
-          "2024": 8
+          "2024": 8,
+          "2025": null
         },
         "total": {
           "1980": null,
@@ -918,7 +934,8 @@
           "2021": 15,
           "2022": 10,
           "2023": 9,
-          "2024": 15
+          "2024": 15,
+          "2025": null
         }
       }
     },
@@ -1058,7 +1075,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by filing office",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "origin_apps": {
       "entity": "GT",
@@ -1066,7 +1083,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "pct_origin": {
       "entity": "GT",
@@ -1091,7 +1108,7 @@
       "query": "Patent tab; indicator: resident applications per 100 billion USD GDP (by origin); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1990-2024"
+      "years": "1990-2025"
     },
     "per_million": {
       "entity": "GT",
@@ -1099,7 +1116,7 @@
       "query": "Patent tab; indicator: resident applications per million population (by origin); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1990-2024"
+      "years": "1990-2025"
     },
     "women_any": {
       "description": "PCT applications with at least one woman inventor, by publication year",

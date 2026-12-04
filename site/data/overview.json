@@ -47,7 +47,8 @@
           "2021": 19300,
           "2022": 23000,
           "2023": 21700,
-          "2024": 19100
+          "2024": 19100,
+          "2025": 20300
         },
         "asia": {
           "1980": null,
@@ -93,8 +94,9 @@
           "2020": 2189400,
           "2021": 2299400,
           "2022": 2349900,
-          "2023": 2438900,
-          "2024": 2612500
+          "2023": 2438800,
+          "2024": 2612400,
+          "2025": 2812400
         },
         "europe": {
           "1980": null,
@@ -140,8 +142,9 @@
           "2020": 357900,
           "2021": 357600,
           "2022": 355100,
-          "2023": 365100,
-          "2024": 362700
+          "2023": 365200,
+          "2024": 362700,
+          "2025": 378700
         },
         "latin-america-caribbean": {
           "1980": null,
@@ -177,7 +180,7 @@
           "2010": 54800,
           "2011": 60100,
           "2012": 63000,
-          "2013": 63000,
+          "2013": 63200,
           "2014": 63500,
           "2015": 64600,
           "2016": 60200,
@@ -188,7 +191,8 @@
           "2021": 55100,
           "2022": 56800,
           "2023": 55000,
-          "2024": 55600
+          "2024": 55600,
+          "2025": 56500
         },
         "northern-america": {
           "1980": null,
@@ -235,7 +239,8 @@
           "2021": 628900,
           "2022": 630500,
           "2023": 633800,
-          "2024": 638600
+          "2024": 638600,
+          "2025": 644900
         },
         "oceania": {
           "1980": null,
@@ -282,7 +287,8 @@
           "2021": 39300,
           "2022": 39400,
           "2023": 37800,
-          "2024": 36500
+          "2024": 36500,
+          "2025": 36100
         }
       },
       "negative_years": [],
@@ -350,7 +356,8 @@
         "2021": 0,
         "2022": 0,
         "2023": 0,
-        "2024": 0
+        "2024": 0,
+        "2025": 0
       },
       "unallocated_label": "unallocated"
     },
@@ -401,7 +408,8 @@
           "2021": 3655,
           "2022": 4169,
           "2023": 5095,
-          "2024": 4835
+          "2024": 4887,
+          "2025": 5037
         },
         "asia": {
           "1980": null,
@@ -448,7 +456,8 @@
           "2021": 2320940,
           "2022": 2383908,
           "2023": 2480579,
-          "2024": 2665266
+          "2024": 2665266,
+          "2025": 2882756
         },
         "europe": {
           "1980": null,
@@ -495,7 +504,8 @@
           "2021": 455962,
           "2022": 450394,
           "2023": 457401,
-          "2024": 456667
+          "2024": 456710,
+          "2025": 464938
         },
         "latin-america-caribbean": {
           "1980": null,
@@ -542,7 +552,8 @@
           "2021": 12974,
           "2022": 13048,
           "2023": 12442,
-          "2024": 13053
+          "2024": 13053,
+          "2025": 14438
         },
         "northern-america": {
           "1980": null,
@@ -589,7 +600,8 @@
           "2021": 545944,
           "2022": 551392,
           "2023": 545220,
-          "2024": 527467
+          "2024": 527467,
+          "2025": 514975
         },
         "oceania": {
           "1980": null,
@@ -635,8 +647,9 @@
           "2020": 13668,
           "2021": 14760,
           "2022": 13828,
-          "2023": 13847,
-          "2024": 12996
+          "2023": 13865,
+          "2024": 12994,
+          "2025": 13349
         }
       },
       "negative_years": [],
@@ -690,7 +703,7 @@
         "2010": 56181,
         "2011": 57555,
         "2012": 61139,
-        "2013": 54806,
+        "2013": 55006,
         "2014": 55382,
         "2015": 94587,
         "2016": 47656,
@@ -700,8 +713,9 @@
         "2020": 44514,
         "2021": 45365,
         "2022": 37961,
-        "2023": 37716,
-        "2024": 44716
+        "2023": 37698,
+        "2024": 44523,
+        "2025": 53407
       },
       "unallocated_label": "not attributable"
     },
@@ -738,7 +752,7 @@
           "2022": 398,
           "2023": 389,
           "2024": 401,
-          "2025": 458
+          "2025": 454
         },
         "asia": {
           "1995": 3332,
@@ -771,7 +785,7 @@
           "2022": 152180,
           "2023": 151681,
           "2024": 154081,
-          "2025": 157238
+          "2025": 157236
         },
         "europe": {
           "1995": 17523,
@@ -804,7 +818,7 @@
           "2022": 60204,
           "2023": 59261,
           "2024": 59515,
-          "2025": 59498
+          "2025": 59476
         },
         "latin-america-caribbean": {
           "1995": 95,
@@ -837,7 +851,7 @@
           "2022": 1206,
           "2023": 1077,
           "2024": 1205,
-          "2025": 1244
+          "2025": 1243
         },
         "northern-america": {
           "1995": 17929,
@@ -869,8 +883,8 @@
           "2021": 61928,
           "2022": 61402,
           "2023": 58061,
-          "2024": 56702,
-          "2025": 55147
+          "2024": 56705,
+          "2025": 55318
         },
         "oceania": {
           "1995": 1022,
@@ -903,7 +917,7 @@
           "2022": 2071,
           "2023": 1779,
           "2024": 1844,
-          "2025": 1905
+          "2025": 1907
         }
       },
       "negative_years": [],
@@ -939,7 +953,7 @@
         "2022": 182,
         "2023": 233,
         "2024": 198,
-        "2025": 133
+        "2025": 137
       },
       "unallocated_label": "origin unknown"
     }
@@ -1022,8 +1036,9 @@
       "2020": 150,
       "2021": 143,
       "2022": 149,
-      "2023": 145,
-      "2024": 140
+      "2023": 148,
+      "2024": 144,
+      "2025": 136
     }
   },
   "coverage_rule": {
@@ -1032,124 +1047,124 @@
   },
   "fastest_growers": [
     {
-      "cagr10": 27.2,
+      "cagr10": 28.6,
       "code": "DZ",
       "label": "Algeria",
-      "value": 1117
+      "value": 1322
     },
     {
-      "cagr10": 15.2,
-      "code": "AE",
-      "label": "United Arab Emirates",
-      "value": 1184
-    },
-    {
-      "cagr10": 13.9,
+      "cagr10": 16.8,
       "code": "IN",
       "label": "India",
-      "value": 76473
+      "value": 105163
+    },
+    {
+      "cagr10": 14.6,
+      "code": "AE",
+      "label": "United Arab Emirates",
+      "value": 1640
+    },
+    {
+      "cagr10": 12.5,
+      "code": "SA",
+      "label": "Saudi Arabia",
+      "value": 8017
     },
     {
       "cagr10": 10.9,
-      "code": "ID",
-      "label": "Indonesia",
-      "value": 2164
-    },
-    {
-      "cagr10": 9.6,
       "code": "VN",
       "label": "Viet Nam",
-      "value": 1392
+      "value": 1924
     },
     {
-      "cagr10": 9.0,
-      "code": "SA",
-      "label": "Saudi Arabia",
-      "value": 6071
-    },
-    {
-      "cagr10": 8.0,
-      "code": "CN",
-      "label": "China",
-      "value": 1796738
-    },
-    {
-      "cagr10": 7.2,
-      "code": "HK",
-      "label": "China, Hong Kong SAR",
-      "value": 2841
-    },
-    {
-      "cagr10": 7.0,
+      "cagr10": 6.9,
       "code": "TR",
       "label": "Türkiye",
-      "value": 11588
+      "value": 12961
     },
     {
       "cagr10": 6.6,
-      "code": "PH",
-      "label": "Philippines",
-      "value": 1064
+      "code": "CN",
+      "label": "China",
+      "value": 1910431
     },
     {
-      "cagr10": 6.0,
+      "cagr10": 6.4,
       "code": "SG",
       "label": "Singapore",
-      "value": 10333
+      "value": 11214
     },
     {
-      "cagr10": 3.8,
-      "code": "PT",
-      "label": "Portugal",
-      "value": 1744
-    },
-    {
-      "cagr10": 2.6,
-      "code": "KR",
-      "label": "Republic of Korea",
-      "value": 296041
-    },
-    {
-      "cagr10": 2.0,
-      "code": "BR",
-      "label": "Brazil",
-      "value": 7998
-    },
-    {
-      "cagr10": 2.0,
+      "cagr10": 5.6,
       "code": "FI",
       "label": "Finland",
-      "value": 13505
+      "value": 17836
+    },
+    {
+      "cagr10": 5.6,
+      "code": "PH",
+      "label": "Philippines",
+      "value": 1129
+    },
+    {
+      "cagr10": 5.2,
+      "code": "HK",
+      "label": "China, Hong Kong SAR",
+      "value": 2450
+    },
+    {
+      "cagr10": 4.5,
+      "code": "ID",
+      "label": "Indonesia",
+      "value": 1836
+    },
+    {
+      "cagr10": 3.5,
+      "code": "BR",
+      "label": "Brazil",
+      "value": 9145
+    },
+    {
+      "cagr10": 3.0,
+      "code": "KR",
+      "label": "Republic of Korea",
+      "value": 319210
+    },
+    {
+      "cagr10": 2.8,
+      "code": "PT",
+      "label": "Portugal",
+      "value": 1935
+    },
+    {
+      "cagr10": 2.3,
+      "code": "TH",
+      "label": "Thailand",
+      "value": 1683
+    },
+    {
+      "cagr10": 2.0,
+      "code": "AR",
+      "label": "Argentina",
+      "value": 1050
     },
     {
       "cagr10": 1.8,
-      "code": "IL",
-      "label": "Israel",
-      "value": 15180
+      "code": "DK",
+      "label": "Denmark",
+      "value": 11300
+    },
+    {
+      "cagr10": 1.8,
+      "code": "LU",
+      "label": "Luxembourg",
+      "value": 2621
     },
     {
       "cagr10": 1.6,
       "code": "CH",
       "label": "Switzerland",
-      "value": 41341
-    },
-    {
-      "cagr10": 1.4,
-      "code": "DK",
-      "label": "Denmark",
-      "value": 10966
-    },
-    {
-      "cagr10": 1.4,
-      "code": "TH",
-      "label": "Thailand",
-      "value": 1553
-    },
-    {
-      "cagr10": 1.3,
-      "code": "BE",
-      "label": "Belgium",
-      "value": 10616
+      "value": 42749
     }
   ],
   "gender": {
@@ -1172,7 +1187,7 @@
       },
       "13": {
         "label": "Medical technology",
-        "value": 38.5
+        "value": 38.4
       },
       "14": {
         "label": "Organic fine chemistry",
@@ -1196,7 +1211,7 @@
       },
       "19": {
         "label": "Basic materials chemistry",
-        "value": 51.0
+        "value": 51.1
       },
       "2": {
         "label": "Audio-visual technology",
@@ -1220,7 +1235,7 @@
       },
       "24": {
         "label": "Environmental technology",
-        "value": 33.1
+        "value": 33.0
       },
       "25": {
         "label": "Handling",
@@ -1497,8 +1512,8 @@
   },
   "grower_min": 1000,
   "last_year": {
-    "office_apps": 2024,
-    "origin_apps": 2024,
+    "office_apps": 2025,
+    "origin_apps": 2025,
     "pct_origin": 2025
   },
   "method": {
@@ -2300,23 +2315,23 @@
       23117,
       22911,
       23192,
-      23804,
-      23294,
-      28075
+      23807,
+      23295,
+      28074
     ],
     "2025": [
       20092,
-      19613,
+      19614,
       24711,
-      22099,
-      21509,
-      23743,
-      22397,
-      20520,
-      25402,
-      23055,
-      22554,
-      29928
+      22105,
+      21512,
+      23767,
+      22408,
+      20548,
+      25445,
+      23072,
+      22563,
+      29934
     ]
   },
   "pct_monthly_source": {
@@ -2357,8 +2372,8 @@
     "2021": 277178,
     "2022": 277643,
     "2023": 272481,
-    "2024": 273946,
-    "2025": 275623
+    "2024": 273949,
+    "2025": 275771
   },
   "rank_race": {
     "first_year": 1995,
@@ -2396,7 +2411,8 @@
           "2021": 1,
           "2022": 1,
           "2023": 1,
-          "2024": 1
+          "2024": 1,
+          "2025": 1
         }
       },
       {
@@ -2432,7 +2448,8 @@
           "2021": 2,
           "2022": 2,
           "2023": 2,
-          "2024": 2
+          "2024": 2,
+          "2025": 2
         }
       },
       {
@@ -2468,7 +2485,8 @@
           "2021": 3,
           "2022": 3,
           "2023": 3,
-          "2024": 3
+          "2024": 3,
+          "2025": 3
         }
       },
       {
@@ -2504,7 +2522,8 @@
           "2021": 4,
           "2022": 4,
           "2023": 4,
-          "2024": 4
+          "2024": 4,
+          "2025": 4
         }
       },
       {
@@ -2540,7 +2559,8 @@
           "2021": 5,
           "2022": 5,
           "2023": 5,
-          "2024": 5
+          "2024": 5,
+          "2025": 5
         }
       },
       {
@@ -2576,7 +2596,8 @@
           "2021": 8,
           "2022": 7,
           "2023": 6,
-          "2024": 6
+          "2024": 6,
+          "2025": 6
         }
       },
       {
@@ -2612,7 +2633,8 @@
           "2021": 6,
           "2022": 6,
           "2023": 7,
-          "2024": 7
+          "2024": 7,
+          "2025": 7
         }
       },
       {
@@ -2648,7 +2670,8 @@
           "2021": 7,
           "2022": 8,
           "2023": 8,
-          "2024": 8
+          "2024": 8,
+          "2025": 8
         }
       },
       {
@@ -2684,43 +2707,8 @@
           "2021": 9,
           "2022": 9,
           "2023": 9,
-          "2024": 9
-        }
-      },
-      {
-        "code": "NL",
-        "label": "Netherlands (Kingdom of the)",
-        "ranks": {
-          "1995": 12,
-          "1996": 11,
-          "1997": 10,
-          "1998": 10,
-          "1999": 12,
-          "2000": 12,
-          "2001": 9,
-          "2002": 9,
-          "2003": 10,
-          "2004": 8,
-          "2005": 8,
-          "2006": 9,
-          "2007": 10,
-          "2008": 10,
-          "2009": 10,
-          "2010": 10,
-          "2011": 10,
-          "2012": 11,
-          "2013": 10,
-          "2014": 9,
-          "2015": 10,
-          "2016": 9,
-          "2017": 9,
-          "2018": 9,
-          "2019": 10,
-          "2020": 12,
-          "2021": 11,
-          "2022": 10,
-          "2023": 11,
-          "2024": 10
+          "2024": 9,
+          "2025": 9
         }
       },
       {
@@ -2756,43 +2744,45 @@
           "2021": 10,
           "2022": 11,
           "2023": 10,
-          "2024": 11
+          "2024": 11,
+          "2025": 10
         }
       },
       {
-        "code": "RU",
-        "label": "Russian Federation",
+        "code": "NL",
+        "label": "Netherlands (Kingdom of the)",
         "ranks": {
-          "1995": 7,
-          "1996": 7,
-          "1997": 7,
-          "1998": 7,
-          "1999": 7,
-          "2000": 8,
-          "2001": 8,
-          "2002": 8,
-          "2003": 8,
-          "2004": 9,
-          "2005": 9,
-          "2006": 8,
-          "2007": 9,
-          "2008": 9,
-          "2009": 9,
-          "2010": 9,
-          "2011": 9,
-          "2012": 9,
-          "2013": 9,
-          "2014": 10,
-          "2015": 9,
-          "2016": 10,
-          "2017": 12,
-          "2018": 11,
-          "2019": 11,
-          "2020": 10,
-          "2021": 13,
-          "2022": 14,
-          "2023": 13,
-          "2024": 12
+          "1995": 12,
+          "1996": 11,
+          "1997": 10,
+          "1998": 10,
+          "1999": 12,
+          "2000": 12,
+          "2001": 9,
+          "2002": 9,
+          "2003": 10,
+          "2004": 8,
+          "2005": 8,
+          "2006": 9,
+          "2007": 10,
+          "2008": 10,
+          "2009": 10,
+          "2010": 10,
+          "2011": 10,
+          "2012": 11,
+          "2013": 10,
+          "2014": 9,
+          "2015": 10,
+          "2016": 9,
+          "2017": 9,
+          "2018": 9,
+          "2019": 10,
+          "2020": 12,
+          "2021": 11,
+          "2022": 10,
+          "2023": 11,
+          "2024": 10,
+          "2025": 11
         }
       },
       {
@@ -2828,7 +2818,45 @@
           "2021": 12,
           "2022": 12,
           "2023": 12,
-          "2024": 13
+          "2024": 13,
+          "2025": 12
+        }
+      },
+      {
+        "code": "RU",
+        "label": "Russian Federation",
+        "ranks": {
+          "1995": 7,
+          "1996": 7,
+          "1997": 7,
+          "1998": 7,
+          "1999": 7,
+          "2000": 8,
+          "2001": 8,
+          "2002": 8,
+          "2003": 8,
+          "2004": 9,
+          "2005": 9,
+          "2006": 8,
+          "2007": 9,
+          "2008": 9,
+          "2009": 9,
+          "2010": 9,
+          "2011": 9,
+          "2012": 9,
+          "2013": 9,
+          "2014": 10,
+          "2015": 9,
+          "2016": 10,
+          "2017": 12,
+          "2018": 11,
+          "2019": 11,
+          "2020": 10,
+          "2021": 13,
+          "2022": 14,
+          "2023": 13,
+          "2024": 12,
+          "2025": 13
         }
       },
       {
@@ -2864,7 +2892,8 @@
           "2021": 14,
           "2022": 13,
           "2023": 14,
-          "2024": 14
+          "2024": 14,
+          "2025": 14
         }
       }
     ],
@@ -2872,8 +2901,8 @@
   },
   "ratio_last_year": {
     "pct_per_million": 2025,
-    "per_gdp": 2024,
-    "per_million": 2024
+    "per_gdp": 2025,
+    "per_million": 2025
   },
   "ratio_no_denominator": {
     "gdp_ppp": [
@@ -2924,127 +2953,127 @@
     "pct_origin": "WIPO PCT total (ZZ)"
   },
   "share_shift": {
-    "base_year": 2014,
+    "base_year": 2015,
     "null_reason": null,
     "rows": [
       {
         "breaks": [
           2017
         ],
-        "change_pp": 17.06,
+        "change_pp": 13.42,
         "code": "CN",
         "label": "China",
         "rank": 1,
-        "share": 48.23,
-        "share_base": 31.17
+        "share": 48.38,
+        "share_base": 34.96
       },
       {
         "breaks": [],
-        "change_pp": -5.27,
+        "change_pp": -5.85,
         "code": "US",
         "label": "United States of America",
         "rank": 2,
-        "share": 13.51,
-        "share_base": 18.78
+        "share": 12.4,
+        "share_base": 18.25
       },
       {
         "breaks": [],
-        "change_pp": -5.99,
+        "change_pp": -3.96,
         "code": "JP",
         "label": "Japan",
         "rank": 3,
-        "share": 11.3,
-        "share_base": 17.29
+        "share": 11.81,
+        "share_base": 15.77
       },
       {
         "breaks": [],
-        "change_pp": -0.62,
+        "change_pp": -0.14,
         "code": "KR",
         "label": "Republic of Korea",
         "rank": 4,
-        "share": 7.95,
-        "share_base": 8.57
+        "share": 8.08,
+        "share_base": 8.22
       },
       {
         "breaks": [],
-        "change_pp": -1.99,
+        "change_pp": -1.74,
         "code": "DE",
         "label": "Germany",
         "rank": 5,
-        "share": 3.59,
-        "share_base": 5.58
+        "share": 3.36,
+        "share_base": 5.1
       },
       {
         "breaks": [],
-        "change_pp": 1.27,
+        "change_pp": 1.89,
         "code": "IN",
         "label": "India",
         "rank": 6,
-        "share": 2.05,
-        "share_base": 0.78
+        "share": 2.66,
+        "share_base": 0.77
       },
       {
         "breaks": [],
-        "change_pp": -0.8,
+        "change_pp": -0.7,
         "code": "FR",
         "label": "France",
         "rank": 7,
-        "share": 1.39,
-        "share_base": 2.19
+        "share": 1.32,
+        "share_base": 2.02
       },
       {
         "breaks": [],
-        "change_pp": -0.45,
+        "change_pp": -0.37,
         "code": "GB",
         "label": "United Kingdom",
         "rank": 8,
-        "share": 1.26,
-        "share_base": 1.71
+        "share": 1.23,
+        "share_base": 1.6
       },
       {
         "breaks": [],
-        "change_pp": -0.21,
+        "change_pp": -0.18,
         "code": "CH",
         "label": "Switzerland",
         "rank": 9,
-        "share": 1.11,
-        "share_base": 1.32
+        "share": 1.08,
+        "share_base": 1.26
       },
       {
         "breaks": [],
-        "change_pp": -0.36,
-        "code": "NL",
-        "label": "Netherlands (Kingdom of the)",
-        "rank": 10,
-        "share": 0.71,
-        "share_base": 1.07
-      },
-      {
-        "breaks": [],
-        "change_pp": -0.19,
+        "change_pp": null,
         "code": "IT",
         "label": "Italy",
+        "rank": 10,
+        "share": 0.7,
+        "share_base": null
+      },
+      {
+        "breaks": [],
+        "change_pp": -0.33,
+        "code": "NL",
+        "label": "Netherlands (Kingdom of the)",
         "rank": 11,
-        "share": 0.71,
-        "share_base": 0.9
+        "share": 0.67,
+        "share_base": 1.0
       },
       {
         "breaks": [],
-        "change_pp": -0.32,
-        "code": "RU",
-        "label": "Russian Federation",
-        "rank": 12,
-        "share": 0.66,
-        "share_base": 0.98
-      },
-      {
-        "breaks": [],
-        "change_pp": -0.23,
+        "change_pp": -0.18,
         "code": "CA",
         "label": "Canada",
+        "rank": 12,
+        "share": 0.64,
+        "share_base": 0.82
+      },
+      {
+        "breaks": [],
+        "change_pp": -0.48,
+        "code": "RU",
+        "label": "Russian Federation",
         "rank": 13,
-        "share": 0.65,
-        "share_base": 0.88
+        "share": 0.62,
+        "share_base": 1.1
       },
       {
         "breaks": [],
@@ -3052,396 +3081,403 @@
         "code": "SE",
         "label": "Sweden",
         "rank": 14,
-        "share": 0.56,
-        "share_base": 0.73
-      },
-      {
-        "breaks": [],
-        "change_pp": -0.07,
-        "code": "IL",
-        "label": "Israel",
-        "rank": 15,
-        "share": 0.41,
-        "share_base": 0.48
-      },
-      {
-        "breaks": [],
-        "change_pp": -0.05,
-        "code": "FI",
-        "label": "Finland",
-        "rank": 16,
-        "share": 0.36,
-        "share_base": 0.41
+        "share": 0.53,
+        "share_base": 0.7
       },
       {
         "breaks": [],
         "change_pp": 0.09,
-        "code": "TR",
-        "label": "Türkiye",
-        "rank": 17,
-        "share": 0.31,
-        "share_base": 0.22
-      },
-      {
-        "breaks": [],
-        "change_pp": -0.07,
-        "code": "DK",
-        "label": "Denmark",
-        "rank": 18,
-        "share": 0.29,
+        "code": "FI",
+        "label": "Finland",
+        "rank": 15,
+        "share": 0.45,
         "share_base": 0.36
       },
       {
         "breaks": [],
-        "change_pp": -0.13,
-        "code": "AU",
-        "label": "Australia",
-        "rank": 19,
-        "share": 0.29,
-        "share_base": 0.42
+        "change_pp": -0.11,
+        "code": "IL",
+        "label": "Israel",
+        "rank": 16,
+        "share": 0.36,
+        "share_base": 0.47
       },
       {
         "breaks": [],
-        "change_pp": -0.07,
-        "code": "BE",
-        "label": "Belgium",
+        "change_pp": 0.1,
+        "code": "TR",
+        "label": "Türkiye",
+        "rank": 17,
+        "share": 0.33,
+        "share_base": 0.23
+      },
+      {
+        "breaks": [],
+        "change_pp": -0.04,
+        "code": "DK",
+        "label": "Denmark",
+        "rank": 18,
+        "share": 0.29,
+        "share_base": 0.33
+      },
+      {
+        "breaks": [],
+        "change_pp": 0.07,
+        "code": "SG",
+        "label": "Singapore",
+        "rank": 19,
+        "share": 0.28,
+        "share_base": 0.21
+      },
+      {
+        "breaks": [],
+        "change_pp": null,
+        "code": "IR",
+        "label": "Iran (Islamic Republic of)",
         "rank": 20,
         "share": 0.28,
-        "share_base": 0.35
+        "share_base": null
       }
     ],
     "series": "origin_apps",
-    "year": 2024
+    "year": 2025
   },
   "size_growth": [
     {
-      "cagr10": 8.0,
+      "cagr10": 6.6,
       "code": "CN",
       "continent": "asia",
       "label": "China",
-      "value": 1796738
+      "value": 1910431
     },
     {
-      "cagr10": 0.0,
+      "cagr10": -0.7,
       "code": "US",
       "continent": "northern-america",
       "label": "United States of America",
-      "value": 503283
-    },
-    {
-      "cagr10": -1.0,
-      "code": "JP",
-      "continent": "asia",
-      "label": "Japan",
-      "value": 420991
-    },
-    {
-      "cagr10": 2.6,
-      "code": "KR",
-      "continent": "asia",
-      "label": "Republic of Korea",
-      "value": 296041
-    },
-    {
-      "cagr10": -1.1,
-      "code": "DE",
-      "continent": "europe",
-      "label": "Germany",
-      "value": 133790
-    },
-    {
-      "cagr10": 13.9,
-      "code": "IN",
-      "continent": "asia",
-      "label": "India",
-      "value": 76473
-    },
-    {
-      "cagr10": -1.2,
-      "code": "FR",
-      "continent": "europe",
-      "label": "France",
-      "value": 51880
+      "value": 489766
     },
     {
       "cagr10": 0.2,
+      "code": "JP",
+      "continent": "asia",
+      "label": "Japan",
+      "value": 466301
+    },
+    {
+      "cagr10": 3.0,
+      "code": "KR",
+      "continent": "asia",
+      "label": "Republic of Korea",
+      "value": 319210
+    },
+    {
+      "cagr10": -1.0,
+      "code": "DE",
+      "continent": "europe",
+      "label": "Germany",
+      "value": 132714
+    },
+    {
+      "cagr10": 16.8,
+      "code": "IN",
+      "continent": "asia",
+      "label": "India",
+      "value": 105163
+    },
+    {
+      "cagr10": -1.1,
+      "code": "FR",
+      "continent": "europe",
+      "label": "France",
+      "value": 52146
+    },
+    {
+      "cagr10": 0.5,
       "code": "GB",
       "continent": "europe",
       "label": "United Kingdom",
-      "value": 46840
+      "value": 48765
     },
     {
       "cagr10": 1.6,
       "code": "CH",
       "continent": "europe",
       "label": "Switzerland",
-      "value": 41341
+      "value": 42749
     },
     {
-      "cagr10": -0.8,
-      "code": "NL",
-      "continent": "europe",
-      "label": "Netherlands (Kingdom of the)",
-      "value": 26445
-    },
-    {
-      "cagr10": 0.9,
+      "cagr10": null,
       "code": "IT",
       "continent": "europe",
       "label": "Italy",
-      "value": 26389
+      "value": 27634
     },
     {
-      "cagr10": -0.6,
-      "code": "RU",
+      "cagr10": -0.9,
+      "code": "NL",
       "continent": "europe",
-      "label": "Russian Federation",
-      "value": 24700
-    },
-    {
-      "cagr10": 0.2,
-      "code": "CA",
-      "continent": "northern-america",
-      "label": "Canada",
-      "value": 24184
+      "label": "Netherlands (Kingdom of the)",
+      "value": 26479
     },
     {
       "cagr10": 0.6,
+      "code": "CA",
+      "continent": "northern-america",
+      "label": "Canada",
+      "value": 25209
+    },
+    {
+      "cagr10": -2.6,
+      "code": "RU",
+      "continent": "europe",
+      "label": "Russian Federation",
+      "value": 24379
+    },
+    {
+      "cagr10": 0.3,
       "code": "SE",
       "continent": "europe",
       "label": "Sweden",
-      "value": 20756
+      "value": 20774
     },
     {
-      "cagr10": 1.8,
-      "code": "IL",
-      "continent": "asia",
-      "label": "Israel",
-      "value": 15180
-    },
-    {
-      "cagr10": 2.0,
+      "cagr10": 5.6,
       "code": "FI",
       "continent": "europe",
       "label": "Finland",
-      "value": 13505
+      "value": 17836
     },
     {
-      "cagr10": 7.0,
+      "cagr10": 0.5,
+      "code": "IL",
+      "continent": "asia",
+      "label": "Israel",
+      "value": 14238
+    },
+    {
+      "cagr10": 6.9,
       "code": "TR",
       "continent": "asia",
       "label": "Türkiye",
-      "value": 11588
+      "value": 12961
     },
     {
-      "cagr10": 1.4,
+      "cagr10": 1.8,
       "code": "DK",
       "continent": "europe",
       "label": "Denmark",
-      "value": 10966
+      "value": 11300
     },
     {
-      "cagr10": -0.6,
-      "code": "AU",
-      "continent": "oceania",
-      "label": "Australia",
-      "value": 10633
-    },
-    {
-      "cagr10": 1.3,
-      "code": "BE",
-      "continent": "europe",
-      "label": "Belgium",
-      "value": 10616
-    },
-    {
-      "cagr10": 6.0,
+      "cagr10": 6.4,
       "code": "SG",
       "continent": "asia",
       "label": "Singapore",
-      "value": 10333
+      "value": 11214
+    },
+    {
+      "cagr10": null,
+      "code": "IR",
+      "continent": "asia",
+      "label": "Iran (Islamic Republic of)",
+      "value": 11203
+    },
+    {
+      "cagr10": 0.2,
+      "code": "AU",
+      "continent": "oceania",
+      "label": "Australia",
+      "value": 10966
     },
     {
       "cagr10": -0.9,
       "code": "AT",
       "continent": "europe",
       "label": "Austria",
-      "value": 10210
+      "value": 10498
     },
     {
-      "cagr10": -4.8,
-      "code": "IR",
-      "continent": "asia",
-      "label": "Iran (Islamic Republic of)",
-      "value": 8434
+      "cagr10": 0.5,
+      "code": "BE",
+      "continent": "europe",
+      "label": "Belgium",
+      "value": 9951
+    },
+    {
+      "cagr10": 3.5,
+      "code": "BR",
+      "continent": "latin-america-caribbean",
+      "label": "Brazil",
+      "value": 9145
     },
     {
       "cagr10": -0.9,
       "code": "ES",
       "continent": "europe",
       "label": "Spain",
-      "value": 8307
+      "value": 8273
     },
     {
-      "cagr10": 2.0,
-      "code": "BR",
-      "continent": "latin-america-caribbean",
-      "label": "Brazil",
-      "value": 7998
+      "cagr10": 12.5,
+      "code": "SA",
+      "continent": "asia",
+      "label": "Saudi Arabia",
+      "value": 8017
     },
     {
       "cagr10": null,
       "code": "KP",
       "continent": "asia",
       "label": "Democratic People's Republic of Korea",
-      "value": 6957
+      "value": 6257
     },
     {
       "cagr10": null,
       "code": "IE",
       "continent": "europe",
       "label": "Ireland",
-      "value": 6092
+      "value": 5940
     },
     {
-      "cagr10": 9.0,
-      "code": "SA",
-      "continent": "asia",
-      "label": "Saudi Arabia",
-      "value": 6071
-    },
-    {
-      "cagr10": 0.1,
+      "cagr10": -1.8,
       "code": "PL",
       "continent": "europe",
       "label": "Poland",
-      "value": 5523
+      "value": 5248
     },
     {
       "cagr10": -0.5,
       "code": "NO",
       "continent": "europe",
       "label": "Norway",
-      "value": 4618
+      "value": 4584
     },
     {
-      "cagr10": 7.2,
-      "code": "HK",
-      "continent": "asia",
-      "label": "China, Hong Kong SAR",
-      "value": 2841
-    },
-    {
-      "cagr10": -3.4,
-      "code": "NZ",
-      "continent": "oceania",
-      "label": "New Zealand",
-      "value": 2357
-    },
-    {
-      "cagr10": -0.2,
+      "cagr10": 1.8,
       "code": "LU",
       "continent": "europe",
       "label": "Luxembourg",
-      "value": 2291
+      "value": 2621
     },
     {
-      "cagr10": 10.9,
-      "code": "ID",
+      "cagr10": 5.2,
+      "code": "HK",
       "continent": "asia",
-      "label": "Indonesia",
-      "value": 2164
+      "label": "China, Hong Kong SAR",
+      "value": 2450
     },
     {
-      "cagr10": -1.1,
-      "code": "MX",
-      "continent": "latin-america-caribbean",
-      "label": "Mexico",
-      "value": 1913
+      "cagr10": -2.8,
+      "code": "NZ",
+      "continent": "oceania",
+      "label": "New Zealand",
+      "value": 2379
     },
     {
-      "cagr10": 3.8,
+      "cagr10": 2.8,
       "code": "PT",
       "continent": "europe",
       "label": "Portugal",
-      "value": 1744
+      "value": 1935
     },
     {
-      "cagr10": -4.0,
+      "cagr10": 10.9,
+      "code": "VN",
+      "continent": "asia",
+      "label": "Viet Nam",
+      "value": 1924
+    },
+    {
+      "cagr10": 4.5,
+      "code": "ID",
+      "continent": "asia",
+      "label": "Indonesia",
+      "value": 1836
+    },
+    {
+      "cagr10": -2.2,
       "code": "MY",
       "continent": "asia",
       "label": "Malaysia",
-      "value": 1708
+      "value": 1829
     },
     {
-      "cagr10": 1.4,
+      "cagr10": -3.0,
+      "code": "MX",
+      "continent": "latin-america-caribbean",
+      "label": "Mexico",
+      "value": 1815
+    },
+    {
+      "cagr10": 2.3,
       "code": "TH",
       "continent": "asia",
       "label": "Thailand",
-      "value": 1553
+      "value": 1683
+    },
+    {
+      "cagr10": 14.6,
+      "code": "AE",
+      "continent": "asia",
+      "label": "United Arab Emirates",
+      "value": 1640
     },
     {
       "cagr10": -1.7,
       "code": "CZ",
       "continent": "europe",
       "label": "Czech Republic",
-      "value": 1469
+      "value": 1517
     },
     {
-      "cagr10": 9.6,
-      "code": "VN",
-      "continent": "asia",
-      "label": "Viet Nam",
-      "value": 1392
-    },
-    {
-      "cagr10": -0.2,
-      "code": "HU",
-      "continent": "europe",
-      "label": "Hungary",
-      "value": 1213
-    },
-    {
-      "cagr10": 15.2,
-      "code": "AE",
-      "continent": "asia",
-      "label": "United Arab Emirates",
-      "value": 1184
-    },
-    {
-      "cagr10": -8.7,
-      "code": "UA",
-      "continent": "europe",
-      "label": "Ukraine",
-      "value": 1168
-    },
-    {
-      "cagr10": 27.2,
+      "cagr10": 28.6,
       "code": "DZ",
       "continent": "africa",
       "label": "Algeria",
-      "value": 1117
+      "value": 1322
     },
     {
-      "cagr10": 6.6,
-      "code": "PH",
+      "cagr10": -1.0,
+      "code": "KZ",
       "continent": "asia",
-      "label": "Philippines",
-      "value": 1064
+      "label": "Kazakhstan",
+      "value": 1285
     },
     {
-      "cagr10": -6.0,
+      "cagr10": -7.5,
+      "code": "UA",
+      "continent": "europe",
+      "label": "Ukraine",
+      "value": 1269
+    },
+    {
+      "cagr10": -0.6,
+      "code": "HU",
+      "continent": "europe",
+      "label": "Hungary",
+      "value": 1191
+    },
+    {
+      "cagr10": -4.7,
       "code": "ZA",
       "continent": "africa",
       "label": "South Africa",
-      "value": 1053
+      "value": 1188
     },
     {
-      "cagr10": -1.4,
-      "code": "RO",
-      "continent": "europe",
-      "label": "Romania",
-      "value": 1029
+      "cagr10": 5.6,
+      "code": "PH",
+      "continent": "asia",
+      "label": "Philippines",
+      "value": 1129
+    },
+    {
+      "cagr10": 2.0,
+      "code": "AR",
+      "continent": "latin-america-caribbean",
+      "label": "Argentina",
+      "value": 1050
     }
   ],
   "sources": {
@@ -3451,7 +3487,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by filing office",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "origin_apps": {
       "entity": null,
@@ -3459,7 +3495,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "pct_origin": {
       "entity": null,
@@ -3475,7 +3511,7 @@
       "query": "Patent tab; indicator: resident applications per 100 billion USD GDP (by origin); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1990-2024"
+      "years": "1990-2025"
     },
     "per_million": {
       "entity": "WD",
@@ -3483,7 +3519,7 @@
       "query": "Patent tab; indicator: resident applications per million population (by origin); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1990-2024"
+      "years": "1990-2025"
     },
     "women_any": {
       "description": "PCT applications with at least one woman inventor, by publication year",
@@ -3515,11 +3551,11 @@
   },
   "top_grower": {
     "breaks": [],
-    "cagr10": 13.9,
+    "cagr10": 16.8,
     "code": "IN",
     "label": "India",
     "rank": 6,
-    "value": 76473
+    "value": 105163
   },
   "top_n": 20,
   "top_origins": [
@@ -3527,144 +3563,144 @@
       "code": "CN",
       "label": "China",
       "rank": 1,
-      "share": 48.23,
-      "value": 1796738
+      "share": 48.38,
+      "value": 1910431
     },
     {
       "code": "US",
       "label": "United States of America",
       "rank": 2,
-      "share": 13.51,
-      "value": 503283
+      "share": 12.4,
+      "value": 489766
     },
     {
       "code": "JP",
       "label": "Japan",
       "rank": 3,
-      "share": 11.3,
-      "value": 420991
+      "share": 11.81,
+      "value": 466301
     },
     {
       "code": "KR",
       "label": "Republic of Korea",
       "rank": 4,
-      "share": 7.95,
-      "value": 296041
+      "share": 8.08,
+      "value": 319210
     },
     {
       "code": "DE",
       "label": "Germany",
       "rank": 5,
-      "share": 3.59,
-      "value": 133790
+      "share": 3.36,
+      "value": 132714
     },
     {
       "code": "IN",
       "label": "India",
       "rank": 6,
-      "share": 2.05,
-      "value": 76473
+      "share": 2.66,
+      "value": 105163
     },
     {
       "code": "FR",
       "label": "France",
       "rank": 7,
-      "share": 1.39,
-      "value": 51880
+      "share": 1.32,
+      "value": 52146
     },
     {
       "code": "GB",
       "label": "United Kingdom",
       "rank": 8,
-      "share": 1.26,
-      "value": 46840
+      "share": 1.23,
+      "value": 48765
     },
     {
       "code": "CH",
       "label": "Switzerland",
       "rank": 9,
-      "share": 1.11,
-      "value": 41341
-    },
-    {
-      "code": "NL",
-      "label": "Netherlands (Kingdom of the)",
-      "rank": 10,
-      "share": 0.71,
-      "value": 26445
+      "share": 1.08,
+      "value": 42749
     },
     {
       "code": "IT",
       "label": "Italy",
-      "rank": 11,
-      "share": 0.71,
-      "value": 26389
+      "rank": 10,
+      "share": 0.7,
+      "value": 27634
     },
     {
-      "code": "RU",
-      "label": "Russian Federation",
-      "rank": 12,
-      "share": 0.66,
-      "value": 24700
+      "code": "NL",
+      "label": "Netherlands (Kingdom of the)",
+      "rank": 11,
+      "share": 0.67,
+      "value": 26479
     },
     {
       "code": "CA",
       "label": "Canada",
+      "rank": 12,
+      "share": 0.64,
+      "value": 25209
+    },
+    {
+      "code": "RU",
+      "label": "Russian Federation",
       "rank": 13,
-      "share": 0.65,
-      "value": 24184
+      "share": 0.62,
+      "value": 24379
     },
     {
       "code": "SE",
       "label": "Sweden",
       "rank": 14,
-      "share": 0.56,
-      "value": 20756
-    },
-    {
-      "code": "IL",
-      "label": "Israel",
-      "rank": 15,
-      "share": 0.41,
-      "value": 15180
+      "share": 0.53,
+      "value": 20774
     },
     {
       "code": "FI",
       "label": "Finland",
+      "rank": 15,
+      "share": 0.45,
+      "value": 17836
+    },
+    {
+      "code": "IL",
+      "label": "Israel",
       "rank": 16,
       "share": 0.36,
-      "value": 13505
+      "value": 14238
     },
     {
       "code": "TR",
       "label": "Türkiye",
       "rank": 17,
-      "share": 0.31,
-      "value": 11588
+      "share": 0.33,
+      "value": 12961
     },
     {
       "code": "DK",
       "label": "Denmark",
       "rank": 18,
       "share": 0.29,
-      "value": 10966
+      "value": 11300
     },
     {
-      "code": "AU",
-      "label": "Australia",
+      "code": "SG",
+      "label": "Singapore",
       "rank": 19,
-      "share": 0.29,
-      "value": 10633
+      "share": 0.28,
+      "value": 11214
     },
     {
-      "code": "BE",
-      "label": "Belgium",
+      "code": "IR",
+      "label": "Iran (Islamic Republic of)",
       "rank": 20,
       "share": 0.28,
-      "value": 10616
+      "value": 11203
     }
   ],
-  "top_year": 2024,
+  "top_year": 2025,
   "treemap": {
     "continents": [
       {
@@ -3673,10 +3709,9 @@
         "label": "Africa",
         "other": {
           "codes": [
+            "AO",
             "BF",
             "BJ",
-            "BW",
-            "CF",
             "CG",
             "CI",
             "CM",
@@ -3687,52 +3722,50 @@
             "GA",
             "GN",
             "GW",
-            "KE",
-            "LR",
             "MA",
             "MG",
             "ML",
             "MR",
             "MU",
             "MZ",
-            "NA",
             "NE",
             "RW",
             "SN",
             "TD",
             "TG",
             "TN",
+            "TZ",
             "UG",
             "ZA",
             "ZM",
             "ZW"
           ],
           "share": 0.13,
-          "value": 4835
+          "value": 5037
         },
         "share": 0.13,
-        "value": 4835
+        "value": 5037
       },
       {
         "countries": [
           {
             "code": "US",
             "label": "United States of America",
-            "share": 13.51,
-            "value": 503283
+            "share": 12.4,
+            "value": 489766
           },
           {
             "code": "CA",
             "label": "Canada",
-            "share": 0.65,
-            "value": 24184
+            "share": 0.64,
+            "value": 25209
           }
         ],
         "id": "northern-america",
         "label": "Northern America",
         "other": null,
-        "share": 14.16,
-        "value": 527467
+        "share": 13.04,
+        "value": 514975
       },
       {
         "countries": [],
@@ -3749,10 +3782,8 @@
             "CO",
             "CR",
             "CU",
-            "DM",
             "DO",
             "EC",
-            "GT",
             "GY",
             "HN",
             "JM",
@@ -3766,37 +3797,37 @@
             "UY",
             "VE"
           ],
-          "share": 0.35,
-          "value": 13053
+          "share": 0.37,
+          "value": 14438
         },
-        "share": 0.35,
-        "value": 13053
+        "share": 0.37,
+        "value": 14438
       },
       {
         "countries": [
           {
             "code": "CN",
             "label": "China",
-            "share": 48.23,
-            "value": 1796738
+            "share": 48.38,
+            "value": 1910431
           },
           {
             "code": "JP",
             "label": "Japan",
-            "share": 11.3,
-            "value": 420991
+            "share": 11.81,
+            "value": 466301
           },
           {
             "code": "KR",
             "label": "Republic of Korea",
-            "share": 7.95,
-            "value": 296041
+            "share": 8.08,
+            "value": 319210
           },
           {
             "code": "IN",
             "label": "India",
-            "share": 2.05,
-            "value": 76473
+            "share": 2.66,
+            "value": 105163
           }
         ],
         "id": "asia",
@@ -3819,12 +3850,12 @@
             "IR",
             "JO",
             "KG",
-            "KH",
             "KP",
             "KW",
             "KZ",
             "LA",
             "LK",
+            "MM",
             "MN",
             "MO",
             "MY",
@@ -3834,67 +3865,67 @@
             "QA",
             "SA",
             "SG",
-            "SY",
             "TH",
+            "TJ",
             "TR",
             "UZ",
             "VN"
           ],
-          "share": 2.01,
-          "value": 75023
+          "share": 2.07,
+          "value": 81651
         },
-        "share": 71.55,
-        "value": 2665266
+        "share": 73.0,
+        "value": 2882756
       },
       {
         "countries": [
           {
             "code": "DE",
             "label": "Germany",
-            "share": 3.59,
-            "value": 133790
+            "share": 3.36,
+            "value": 132714
           },
           {
             "code": "FR",
             "label": "France",
-            "share": 1.39,
-            "value": 51880
+            "share": 1.32,
+            "value": 52146
           },
           {
             "code": "GB",
             "label": "United Kingdom",
-            "share": 1.26,
-            "value": 46840
+            "share": 1.23,
+            "value": 48765
           },
           {
             "code": "CH",
             "label": "Switzerland",
-            "share": 1.11,
-            "value": 41341
-          },
-          {
-            "code": "NL",
-            "label": "Netherlands (Kingdom of the)",
-            "share": 0.71,
-            "value": 26445
+            "share": 1.08,
+            "value": 42749
           },
           {
             "code": "IT",
             "label": "Italy",
-            "share": 0.71,
-            "value": 26389
+            "share": 0.7,
+            "value": 27634
+          },
+          {
+            "code": "NL",
+            "label": "Netherlands (Kingdom of the)",
+            "share": 0.67,
+            "value": 26479
           },
           {
             "code": "RU",
             "label": "Russian Federation",
-            "share": 0.66,
-            "value": 24700
+            "share": 0.62,
+            "value": 24379
           },
           {
             "code": "SE",
             "label": "Sweden",
-            "share": 0.56,
-            "value": 20756
+            "share": 0.53,
+            "value": 20774
           }
         ],
         "id": "europe",
@@ -3902,6 +3933,7 @@
         "other": {
           "codes": [
             "AD",
+            "AL",
             "AT",
             "BA",
             "BE",
@@ -3924,7 +3956,6 @@
             "MC",
             "MD",
             "ME",
-            "MK",
             "MT",
             "NO",
             "PL",
@@ -3936,11 +3967,11 @@
             "SM",
             "UA"
           ],
-          "share": 2.27,
-          "value": 84526
+          "share": 2.26,
+          "value": 89298
         },
-        "share": 12.26,
-        "value": 456667
+        "share": 11.77,
+        "value": 464938
       },
       {
         "countries": [],
@@ -3949,29 +3980,20 @@
         "other": {
           "codes": [
             "AU",
-            "NZ",
-            "TO",
-            "VU"
+            "FJ",
+            "NZ"
           ],
-          "share": 0.35,
-          "value": 12996
+          "share": 0.34,
+          "value": 13349
         },
-        "share": 0.35,
-        "value": 12996
+        "share": 0.34,
+        "value": 13349
       }
     ],
     "no_value": [
       {
         "code": "AF",
         "label": "Afghanistan"
-      },
-      {
-        "code": "AL",
-        "label": "Albania"
-      },
-      {
-        "code": "AO",
-        "label": "Angola"
       },
       {
         "code": "BI",
@@ -3990,8 +4012,16 @@
         "label": "Bahamas"
       },
       {
+        "code": "BW",
+        "label": "Botswana"
+      },
+      {
         "code": "CD",
         "label": "Democratic Republic of the Congo"
+      },
+      {
+        "code": "CF",
+        "label": "Central African Republic"
       },
       {
         "code": "CK",
@@ -4006,12 +4036,12 @@
         "label": "Djibouti"
       },
       {
-        "code": "ER",
-        "label": "Eritrea"
+        "code": "DM",
+        "label": "Dominica"
       },
       {
-        "code": "FJ",
-        "label": "Fiji"
+        "code": "ER",
+        "label": "Eritrea"
       },
       {
         "code": "FM",
@@ -4034,8 +4064,20 @@
         "label": "Equatorial Guinea"
       },
       {
+        "code": "GT",
+        "label": "Guatemala"
+      },
+      {
         "code": "HT",
         "label": "Haiti"
+      },
+      {
+        "code": "KE",
+        "label": "Kenya"
+      },
+      {
+        "code": "KH",
+        "label": "Cambodia"
       },
       {
         "code": "KI",
@@ -4054,6 +4096,10 @@
         "label": "Saint Lucia"
       },
       {
+        "code": "LR",
+        "label": "Liberia"
+      },
+      {
         "code": "LS",
         "label": "Lesotho"
       },
@@ -4066,8 +4112,8 @@
         "label": "Marshall Islands"
       },
       {
-        "code": "MM",
-        "label": "Myanmar"
+        "code": "MK",
+        "label": "North Macedonia"
       },
       {
         "code": "MV",
@@ -4076,6 +4122,10 @@
       {
         "code": "MW",
         "label": "Malawi"
+      },
+      {
+        "code": "NA",
+        "label": "Namibia"
       },
       {
         "code": "NG",
@@ -4142,12 +4192,12 @@
         "label": "Sint Maarten (Dutch Part)"
       },
       {
-        "code": "SZ",
-        "label": "Eswatini"
+        "code": "SY",
+        "label": "Syrian Arab Republic"
       },
       {
-        "code": "TJ",
-        "label": "Tajikistan"
+        "code": "SZ",
+        "label": "Eswatini"
       },
       {
         "code": "TL",
@@ -4158,12 +4208,12 @@
         "label": "Turkmenistan"
       },
       {
-        "code": "TV",
-        "label": "Tuvalu"
+        "code": "TO",
+        "label": "Tonga"
       },
       {
-        "code": "TZ",
-        "label": "United Republic of Tanzania"
+        "code": "TV",
+        "label": "Tuvalu"
       },
       {
         "code": "VA",
@@ -4172,6 +4222,10 @@
       {
         "code": "VC",
         "label": "Saint Vincent and the Grenadines"
+      },
+      {
+        "code": "VU",
+        "label": "Vanuatu"
       },
       {
         "code": "WS",
@@ -4185,17 +4239,17 @@
     "null_reason": null,
     "residual": {
       "label": "not attributable",
-      "share": 1.2,
-      "value": 44716
+      "share": 1.35,
+      "value": 53407
     },
     "series": "origin_apps",
     "unattributed": [],
-    "world": 3725000,
-    "year": 2024
+    "world": 3948900,
+    "year": 2025
   },
   "world_last_year": {
     "pct_world": 2025,
-    "world_office": 2024
+    "world_office": 2025
   },
   "world_office": {
     "1980": null,
@@ -4231,7 +4285,7 @@
     "2010": 1998300,
     "2011": 2158400,
     "2012": 2356900,
-    "2013": 2564200,
+    "2013": 2564400,
     "2014": 2680400,
     "2015": 2887000,
     "2016": 3125200,
@@ -4242,7 +4296,8 @@
     "2021": 3399600,
     "2022": 3454700,
     "2023": 3552300,
-    "2024": 3725000
+    "2024": 3724900,
+    "2025": 3948900
   },
   "world_ratios": {
     "pct_per_million": {
@@ -4276,44 +4331,45 @@
       "2022": 34.8,
       "2023": 33.8,
       "2024": 33.7,
-      "2025": 33.5
+      "2025": 33.6
     },
     "per_gdp": {
-      "1990": 1153.5,
-      "1991": 999.4,
-      "1992": 1043.1,
-      "1993": 1049.1,
-      "1994": 1002.4,
-      "1995": 1073.7,
-      "1996": 1042.3,
-      "1997": 1044.9,
-      "1998": 1046.0,
-      "1999": 1057.1,
-      "2000": 1098.9,
-      "2001": 1099.4,
-      "2002": 1064.6,
-      "2003": 1068.5,
-      "2004": 1068.5,
-      "2005": 1093.8,
-      "2006": 1074.3,
-      "2007": 1067.0,
-      "2008": 1075.2,
-      "2009": 1076.4,
-      "2010": 1106.5,
-      "2011": 1174.7,
-      "2012": 1265.1,
-      "2013": 1377.6,
-      "2014": 1403.4,
-      "2015": 1490.0,
-      "2016": 1620.3,
-      "2017": 1586.5,
-      "2018": 1622.9,
-      "2019": 1484.7,
-      "2020": 1577.6,
-      "2021": 1527.7,
-      "2022": 1490.8,
-      "2023": 1500.5,
-      "2024": 1551.5
+      "1990": 1151.0,
+      "1991": 997.4,
+      "1992": 1041.2,
+      "1993": 1047.5,
+      "1994": 1000.8,
+      "1995": 1071.9,
+      "1996": 1040.6,
+      "1997": 1043.1,
+      "1998": 1044.6,
+      "1999": 1055.9,
+      "2000": 1097.5,
+      "2001": 1098.1,
+      "2002": 1063.3,
+      "2003": 1067.4,
+      "2004": 1067.6,
+      "2005": 1092.8,
+      "2006": 1073.3,
+      "2007": 1066.0,
+      "2008": 1074.1,
+      "2009": 1075.7,
+      "2010": 1105.8,
+      "2011": 1174.3,
+      "2012": 1264.6,
+      "2013": 1377.1,
+      "2014": 1402.7,
+      "2015": 1489.3,
+      "2016": 1619.7,
+      "2017": 1586.0,
+      "2018": 1622.4,
+      "2019": 1484.3,
+      "2020": 1577.0,
+      "2021": 1526.5,
+      "2022": 1489.5,
+      "2023": 1501.8,
+      "2024": 1551.6,
+      "2025": 1621.5
     },
     "per_million": {
       "1990": 129.8,
@@ -4329,7 +4385,7 @@
       "2000": 140.3,
       "2001": 141.8,
       "2002": 139.3,
-      "2003": 143.1,
+      "2003": 143.2,
       "2004": 148.6,
       "2005": 157.1,
       "2006": 160.3,
@@ -4338,7 +4394,7 @@
       "2009": 166.3,
       "2010": 177.5,
       "2011": 193.5,
-      "2012": 212.2,
+      "2012": 212.3,
       "2013": 235.8,
       "2014": 245.5,
       "2015": 266.1,
@@ -4346,11 +4402,12 @@
       "2017": 296.8,
       "2018": 311.3,
       "2019": 290.2,
-      "2020": 296.6,
+      "2020": 296.7,
       "2021": 303.4,
-      "2022": 304.1,
-      "2023": 313.7,
-      "2024": 331.9
+      "2022": 304.2,
+      "2023": 313.8,
+      "2024": 331.9,
+      "2025": 355.3
     }
   },
   "world_sources": {
@@ -4368,7 +4425,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by filing office",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1985-2024"
+      "years": "1985-2025"
     }
   },
   "world_yoy": {
@@ -4403,7 +4460,7 @@
         "2022": 0.2,
         "2023": -1.9,
         "2024": 0.5,
-        "2025": 0.6
+        "2025": 0.7
       },
       "yoy_null_reason": {}
     },
@@ -4452,7 +4509,8 @@
         "2021": 3.6,
         "2022": 1.6,
         "2023": 2.8,
-        "2024": 4.9
+        "2024": 4.9,
+        "2025": 6.0
       },
       "yoy_null_reason": {
         "2017": "series_break"

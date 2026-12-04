@@ -332,7 +332,8 @@
         "2021": 4,
         "2022": 3,
         "2023": 2,
-        "2024": 3
+        "2024": 3,
+        "2025": 3
       },
       "value": {
         "1990": null,
@@ -369,7 +370,8 @@
         "2021": 188.9,
         "2022": 147.2,
         "2023": 150.5,
-        "2024": 149.0
+        "2024": 147.9,
+        "2025": 157.9
       }
     },
     "per_million": {
@@ -415,7 +417,8 @@
         "2021": 4,
         "2022": 3,
         "2023": 2,
-        "2024": 3
+        "2024": 3,
+        "2025": 3
       },
       "value": {
         "1990": null,
@@ -452,7 +455,8 @@
         "2021": 105.4,
         "2022": 66.2,
         "2023": 88.6,
-        "2024": 86.7
+        "2024": 84.5,
+        "2025": 90.1
       }
     }
   },
@@ -503,8 +507,9 @@
         "2020": 35127,
         "2021": 39313,
         "2022": 39375,
-        "2023": 37800,
-        "2024": 36456
+        "2023": 37809,
+        "2024": 36465,
+        "2025": 36038
       },
       "members": 16,
       "null_reason": {
@@ -570,8 +575,9 @@
         "2020": 6,
         "2021": 8,
         "2022": 6,
-        "2023": 6,
-        "2024": 5
+        "2023": 8,
+        "2024": 6,
+        "2025": 5
       },
       "source": {
         "entity": "R6",
@@ -579,7 +585,7 @@
         "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by filing office",
         "tab": "ips",
         "url": "https://www3.wipo.int/ipstats/",
-        "years": "1980-2024"
+        "years": "1980-2025"
       },
       "total": {
         "1980": null,
@@ -626,7 +632,8 @@
         "2021": 39300,
         "2022": 39400,
         "2023": 37800,
-        "2024": 36500
+        "2024": 36500,
+        "2025": 36100
       }
     },
     "origin_apps": {
@@ -649,14 +656,13 @@
         "1993": "attribution_floor"
       },
       "panel": {
-        "first": 2015,
-        "last": 2024,
+        "first": 2016,
+        "last": 2025,
         "members": [
           "AU",
           "NZ"
         ],
         "total": {
-          "2015": 13916,
           "2016": 14254,
           "2017": 14138,
           "2018": 14533,
@@ -665,7 +671,8 @@
           "2021": 14725,
           "2022": 13821,
           "2023": 13790,
-          "2024": 12990
+          "2024": 12990,
+          "2025": 13345
         }
       },
       "reporting": {
@@ -712,8 +719,9 @@
         "2020": 3,
         "2021": 5,
         "2022": 4,
-        "2023": 4,
-        "2024": 4
+        "2023": 5,
+        "2024": 4,
+        "2025": 3
       },
       "source": {
         "entity": null,
@@ -721,7 +729,7 @@
         "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
         "tab": "ips",
         "url": "https://www3.wipo.int/ipstats/",
-        "years": "1980-2024"
+        "years": "1980-2025"
       },
       "total": {
         "1980": null,
@@ -767,8 +775,9 @@
         "2020": 13668,
         "2021": 14760,
         "2022": 13828,
-        "2023": 13847,
-        "2024": 12996
+        "2023": 13865,
+        "2024": 12994,
+        "2025": 13349
       }
     },
     "pct_origin": {
@@ -804,7 +813,7 @@
         "2022": 2071,
         "2023": 1779,
         "2024": 1844,
-        "2025": 1905
+        "2025": 1907
       },
       "members": 15,
       "null_reason": {},
@@ -880,7 +889,7 @@
         "2022": 2071,
         "2023": 1779,
         "2024": 1844,
-        "2025": 1905
+        "2025": 1907
       }
     }
   },
@@ -891,7 +900,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by filing office",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "origin_apps": {
       "entity": null,
@@ -899,7 +908,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "pct_origin": {
       "entity": "R6",

@@ -384,7 +384,8 @@
         "2021": "below_wipo_threshold",
         "2022": "none_reported",
         "2023": "none_reported",
-        "2024": "below_wipo_threshold"
+        "2024": "none_reported",
+        "2025": "none_reported"
       },
       "reporting": {
         "1990": 0,
@@ -421,7 +422,8 @@
         "2021": 1,
         "2022": 0,
         "2023": 0,
-        "2024": 1
+        "2024": 0,
+        "2025": 0
       },
       "value": {
         "1990": null,
@@ -458,7 +460,8 @@
         "2021": null,
         "2022": null,
         "2023": null,
-        "2024": null
+        "2024": null,
+        "2025": null
       }
     },
     "per_million": {
@@ -498,7 +501,8 @@
         "2021": "below_wipo_threshold",
         "2022": "none_reported",
         "2023": "none_reported",
-        "2024": "below_wipo_threshold"
+        "2024": "none_reported",
+        "2025": "none_reported"
       },
       "reporting": {
         "1990": 0,
@@ -535,7 +539,8 @@
         "2021": 1,
         "2022": 0,
         "2023": 0,
-        "2024": 1
+        "2024": 0,
+        "2025": 0
       },
       "value": {
         "1990": null,
@@ -572,7 +577,8 @@
         "2021": null,
         "2022": null,
         "2023": null,
-        "2024": null
+        "2024": null,
+        "2025": null
       }
     }
   },
@@ -613,14 +619,15 @@
         "2013": "none_reported",
         "2014": "none_reported",
         "2017": "none_reported",
-        "2022": "none_reported"
+        "2022": "none_reported",
+        "2024": "none_reported",
+        "2025": "none_reported"
       },
       "panel": {
-        "first": 2015,
-        "last": 2024,
+        "first": 2016,
+        "last": 2025,
         "members": [],
         "total": {
-          "2015": null,
           "2016": null,
           "2017": null,
           "2018": null,
@@ -629,7 +636,8 @@
           "2021": null,
           "2022": null,
           "2023": null,
-          "2024": null
+          "2024": null,
+          "2025": null
         }
       },
       "reporting": {
@@ -677,7 +685,8 @@
         "2021": 1,
         "2022": 0,
         "2023": 1,
-        "2024": 1
+        "2024": 0,
+        "2025": 0
       },
       "source": {
         "entity": null,
@@ -685,7 +694,7 @@
         "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
         "tab": "ips",
         "url": "https://www3.wipo.int/ipstats/",
-        "years": "1980-2024"
+        "years": "1980-2025"
       },
       "total": {
         "1980": null,
@@ -732,7 +741,8 @@
         "2021": 27,
         "2022": null,
         "2023": 56,
-        "2024": 5
+        "2024": null,
+        "2025": null
       }
     },
     "pct_origin": {
@@ -843,7 +853,7 @@
       "query": "Patent tab; indicator 1 - Total patent applications (direct and PCT national phase entries); report: total count by applicant's origin",
       "tab": "ips",
       "url": "https://www3.wipo.int/ipstats/",
-      "years": "1980-2024"
+      "years": "1980-2025"
     },
     "pct_origin": {
       "entity": null,
