@@ -237,9 +237,9 @@ function byOffice<T extends { office: string }>(items: T[]): [string, T[]][] {
   return [...groups];
 }
 
-/** Whether the office's reduction applies on entry: data true / false / null (not confirmed). */
-function entryStatus(value: boolean | null): string {
-  return value === null ? "Not confirmed" : value ? "Applies on entry" : "Does not apply on entry";
+/** Whether the office's reduction applies on entry (data holds confirmed rows only). */
+function entryStatus(value: boolean): string {
+  return value ? "Applies on entry" : "Does not apply on entry";
 }
 
 /** PCT table columns; cards use the same labels. */

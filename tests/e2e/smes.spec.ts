@@ -14,7 +14,7 @@ type Amounts = { standard: AmountFee[]; reduced: (AmountFee & { category: string
 type GuideCited = { citation: string; guide_updated: string; source_url: string; amounts: Amounts };
 type PctInternational = GuideCited & { fee: string; reduction: string; who_qualifies: string; list_url?: string };
 type PctAuthority = GuideCited & { office: string; role: string; fee: string; category: string; reduction_pct: number | null; as_published: string; criteria: string };
-type PctNational = GuideCited & { office: string; applies_on_entry: boolean | null; fees: string; category: string; reduction_pct: number | null; criteria: string };
+type PctNational = GuideCited & { office: string; applies_on_entry: boolean; fees: string; category: string; reduction_pct: number | null; criteria: string };
 type Pct = { pct_international: PctInternational[]; isa_ipea: PctAuthority[]; national_phase: PctNational[]; pct_wide_sme: { status: string; source_url: string; wg_source_url?: string } };
 type OtherReduction = { category: string; reduction_pct: number | null; as_published: string; fees: string; criteria: string; source_url: string; category_group: string[] };
 type OtherOffice = { code: string; name: string; guide_updated: string; fee_reductions: OtherReduction[]; support?: { name: string; text: string; url: string }[] };
@@ -402,7 +402,7 @@ const officesOf = (items: { office: string }[]): string[] => [...new Set(items.m
 const officeGroups = (office: OtherOffice): Set<string> => new Set(office.fee_reductions.flatMap((fee) => fee.category_group));
 /** Groups counted as SME-type in the counts line. */
 const SME_GROUPS = ["sme", "micro"];
-const ENTRY_STATUS = (value: boolean | null): string => (value === null ? "Not confirmed" : value ? "Applies on entry" : "Does not apply on entry");
+const ENTRY_STATUS = (value: boolean): string => (value ? "Applies on entry" : "Does not apply on entry");
 
 test("section order: who files, the PCT route, the IP5 sections, other PCT offices, resources", async ({ page }) => {
   await openSmes(page);
@@ -477,17 +477,15 @@ test("PCT route (wide): the national or regional phase is one table by office; e
   }
 });
 
-test("PCT route: applies_on_entry false reads Does not apply on entry, null reads Not confirmed", async ({ page }) => {
+test("PCT route: applies_on_entry false reads Does not apply on entry; no row reads Not confirmed", async ({ page }) => {
   const data = clone();
   data.pct.national_phase[0].applies_on_entry = false;
-  data.pct.national_phase[1].applies_on_entry = null;
   await servePolicies(page, data);
   await page.setViewportSize({ width: 1440, height: 900 });
   await openSmes(page, "#sme-pct");
   const rows = page.locator("section#sme-pct").getByRole("table", { name: "National or regional phase" }).locator("tbody tr");
   await expect(rows.nth(0).locator(".sme-entry-status")).toHaveText("Does not apply on entry");
-  await expect(rows.nth(1).locator(".sme-entry-status")).toHaveText("Not confirmed");
-  await expect(rows.nth(1).locator(`.sme-source a[href="${data.pct.national_phase[1].source_url}"]`)).toHaveCount(1);
+  await expect(page.locator("section#sme-pct")).not.toContainText("Not confirmed");
 });
 
 test("PCT route on a phone: each phase's rows are cards with visible labels, the tables hidden; wide: the reverse", async ({ page }) => {

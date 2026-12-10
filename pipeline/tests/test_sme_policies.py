@@ -152,7 +152,7 @@ def test_pct_blocks(data):
         assert text(item["office"]) and text(item["role"]) and text(item["fee"]) and text(item["source_url"])
     for item in pct["national_phase"]:
         assert text(item["office"]) and text(item["source_url"])
-        assert item["applies_on_entry"] in (True, False, None), item
+        assert item["applies_on_entry"] in (True, False), item  # only confirmed entries are published
     assert text(pct["pct_wide_sme"]["status"]) and text(pct["pct_wide_sme"]["source_url"])
 
 

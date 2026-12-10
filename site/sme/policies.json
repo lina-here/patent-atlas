@@ -2484,29 +2484,6 @@
         }
       },
       {
-        "office": "KIPO / MOIP (KR)",
-        "applies_on_entry": null,
-        "fees": "Not confirmed",
-        "category": "SME",
-        "reduction_pct": null,
-        "criteria": "No SME reduction is listed in the PCT Applicant's Guide, National Chapter, Summary (KR) or Annex KR.I.",
-        "source_url": "https://pctlegal.wipo.int/eGuide/view-doc.xhtml?doc-code=KR&doc-lang=en#national_chapter",
-        "citation": "PCT Applicant's Guide, National Chapter, Summary (KR)",
-        "guide_updated": "September 17, 2026",
-        "amounts": {
-          "standard": [],
-          "reduced": [],
-          "other_currencies": [],
-          "refs": [
-            {
-              "citation": "PCT Applicant's Guide, National Chapter, Annex KR.I (KR)",
-              "updated": "September 17, 2026",
-              "url": "https://pctlegal.wipo.int/eGuide/view-doc.xhtml?doc-code=KR&doc-lang=en#national_chapter"
-            }
-          ]
-        }
-      },
-      {
         "office": "CNIPA (CN)",
         "applies_on_entry": true,
         "fees": "Filing fee and additional filing fee not payable where CNIPA acted as receiving Office and ISA. Examination fee not payable where CNIPA established the international search report and the international preliminary report on patentability. 50% of the examination fee refunded on early withdrawal.",
