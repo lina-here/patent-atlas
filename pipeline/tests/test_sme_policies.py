@@ -13,7 +13,9 @@ POLICIES = Path(__file__).resolve().parents[2] / "site" / "sme" / "policies.json
 
 OFFICE_ORDER = ["US", "EP", "JP", "KR", "CN"]
 # primary sources only: each office's own domain; share and resource pages from WIPO, the EPO or the EU
-OFFICE_HOSTS = {"US": "uspto.gov", "EP": "epo.org", "JP": "jpo.go.jp", "KR": "kipo.go.kr", "CN": "cnipa.gov.cn"}
+OFFICE_HOSTS = {"US": ["uspto.gov"], "EP": ["epo.org"], "JP": ["jpo.go.jp"], "KR": ["kipo.go.kr"],
+                # CN fee reduction rules (Caishui [2016] No. 78) are a Ministry of Finance text; CNIPA's copy is gone.
+                "CN": ["cnipa.gov.cn", "mof.gov.cn"]}
 SHARE_HOSTS = ["wipo.int", "epo.org", "euipo.europa.eu", "europa.eu"]
 LANGS = {"ko", "zh"}
 
@@ -49,7 +51,7 @@ def test_offices_are_the_ip5_in_order(data):
 
 def test_office_entries_link_to_the_office_itself(data):
     for office in data["offices"]:
-        host = [OFFICE_HOSTS[office["code"]]]
+        host = OFFICE_HOSTS[office["code"]]
         for entry in office["definitions"] + office["fee_reductions"]:
             assert on_host(entry["source_url"], host), (office["code"], entry["source_url"])
         for entry in office["support"]:

@@ -747,7 +747,7 @@ input {
 .sme-pct-phase + .sme-pct-phase, .sme-pct-wide + .sme-pct-phase { margin-top: var(--space-5); }
 .sme-pct-phase h3 { margin-bottom: var(--space-2); }
 .sme-pct-table-wrap { overflow-x: auto; }
-.sme-pct-table { margin: 0; }
+.sme-pct-table { margin: 0; hyphens: auto; } /* long Guide words (microenterprises) break, keeping the table inside 1100px */
 .sme-pct-table tbody { border-top: var(--rule-width) solid var(--rule-strong); }
 .sme-criteria-line { display: block; color: var(--muted); }
 .sme-fee-cell strong, .sme-reduction .sme-entry-status { display: block; }
