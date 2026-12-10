@@ -435,8 +435,8 @@ export type SmePctAuthority = SmeGuideCited & {
 };
 export type SmePctNational = SmeGuideCited & {
   office: string;
-  /** The office's reduction applies on national/regional phase entry: true, false, or null = not confirmed. */
-  applies_on_entry: boolean | null;
+  /** The office's reduction applies on national/regional phase entry (confirmed in the Guide; unconfirmed rows are not published). */
+  applies_on_entry: boolean;
   fees: string; category: string; reduction_pct: number | null; criteria: string;
 };
 export type SmePct = {
