@@ -40,7 +40,7 @@ Files (paths relative to the data root; JSON year keys are strings):
   territories [{code, name, periods [{via, state, from, to, sources}]}], successors [{predecessor, name, source,
   codes, from, to, end_source, own_dates, note}]}.
 - manifest.json: releases, retrieval date, pipeline sha, last years, absent rows, `wdi_denominators` (WDI indicator,
-  name, last updated, GDP base), `ratio_labels` (WIPO API label per ratio); run.py adds checks and, when the data
+  name, last updated, GDP base), `ratio_labels` (WIPO API label per ratio); run.py adds checks (row lists `world_rows`, `wdi_warning_rows`, `regression.revision_rows`: optional, check_rows.py) and, when the data
   changed, `version` (newest releases.json entry, releases.py). releases.json: run.py, never in `changed`/`_existing`.
 - Scale ratios (scale.py; `collected["ratios"]` WIPO tables, `collected["denominators"]` WDI, set by run.py): country
   entity `ratios` {id: {value, computed, null_reason}}, group `ratios` {id: {value, reporting, members, null_reason}},

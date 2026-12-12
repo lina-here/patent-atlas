@@ -160,16 +160,24 @@ def wdi_last_updated(meta: dict) -> datetime.date | None:
         return None
 
 
-def wdi_compare(ours: dict[tuple[str, int, str], int | None],
-                wdi: dict[tuple[str, int, str], int | None]) -> list[str]:
-    """Mismatch messages for cells (code, year, type key) with values on both sides; blanks skipped."""
-    mismatches = []
+def wdi_mismatch_rows(ours: dict[tuple[str, int, str], int | None],
+                      wdi: dict[tuple[str, int, str], int | None]) -> list[dict]:
+    """Mismatch rows {office, year, type_key, wipo, world_bank} for cells (code, year, type key) with values on both
+    sides; blanks skipped. Manifest `checks.wdi_warning_rows` (structured twin of `wdi_compare`)."""
+    rows = []
     for key in sorted(ours):
         mine, theirs = ours[key], wdi.get(key)
         if mine is not None and theirs is not None and mine != theirs:
             code, year, type_key = key
-            mismatches.append(f"WDI {code} {year} {type_key}: WIPO {mine}, World Bank {theirs}")
-    return mismatches
+            rows.append({"office": code, "year": year, "type_key": type_key, "wipo": mine, "world_bank": theirs})
+    return rows
+
+
+def wdi_compare(ours: dict[tuple[str, int, str], int | None],
+                wdi: dict[tuple[str, int, str], int | None]) -> list[str]:
+    """Mismatch messages for cells (code, year, type key) with values on both sides; blanks skipped."""
+    return [f"WDI {row['office']} {row['year']} {row['type_key']}: WIPO {row['wipo']}, World Bank {row['world_bank']}"
+            for row in wdi_mismatch_rows(ours, wdi)]
 
 
 def wdi_rows(text: str, indicator: str) -> tuple[dict, list[dict]]:
@@ -306,24 +314,48 @@ def golden_compare(golden: list[dict], ours: Callable[[dict], int | float | None
 
 # World totals
 
-def world_check(name: str, published: YearSeries, our_sum: YearSeries, last_year: int,
-                known_excess_years: frozenset[int] | set[int] = frozenset()) -> tuple[list[str], list[str]]:
-    """(failures, warnings) comparing WIPO's own world total with our sum of entities, per year."""
-    failures, warnings = [], []
+def _world_cases(name: str, published: YearSeries, our_sum: YearSeries, last_year: int,
+                 known_excess_years: frozenset[int] | set[int]) -> list[tuple[dict, bool]]:
+    """(row, blocking) per year the sum of entities is off WIPO's total: above it (blocking unless a known year),
+    or below WORLD_MIN_SUM_RATIO up to `last_year` (warning). Row = manifest `checks.world_rows` entry."""
+    cases = []
     for year in sorted(published):
         total, summed = published[year], our_sum.get(year)
         if total is None or summed is None:
             continue
+        row = {"series_id": name, "year": year, "entity_sum": summed, "wipo_total": total}
         if summed > total:
-            message = f"{name} {year}: sum of entities {summed} > WIPO total {total}"
-            if year in known_excess_years:
-                warnings.append(f"{message} (known WIPO data quirk)")
-            else:
-                failures.append(message)
+            known = year in known_excess_years
+            cases.append(({**row, "kind": "exceeds_total", "known_quirk": known}, not known))
         elif year <= last_year and Decimal(summed) < WORLD_MIN_SUM_RATIO * total:
-            warnings.append(f"{name} {year}: sum of entities {summed} is {_pct(summed, total, 1)}% of WIPO "
+            cases.append(({**row, "kind": "below_min_ratio", "known_quirk": False}, False))
+    return cases
+
+
+def world_check(name: str, published: YearSeries, our_sum: YearSeries, last_year: int,
+                known_excess_years: frozenset[int] | set[int] = frozenset()) -> tuple[list[str], list[str]]:
+    """(failures, warnings) comparing WIPO's own world total with our sum of entities, per year."""
+    failures, warnings = [], []
+    for row, blocking in _world_cases(name, published, our_sum, last_year, known_excess_years):
+        summed, total = row["entity_sum"], row["wipo_total"]
+        if row["kind"] == "exceeds_total":
+            message = f"{name} {row['year']}: sum of entities {summed} > WIPO total {total}"
+            if blocking:
+                failures.append(message)
+            else:
+                warnings.append(f"{message} (known WIPO data quirk)")
+        else:
+            warnings.append(f"{name} {row['year']}: sum of entities {summed} is {_pct(summed, total, 1)}% of WIPO "
                             f"total {total} (< {WORLD_MIN_SUM_RATIO * 100:.0f}%)")
     return failures, warnings
+
+
+def world_warning_rows(name: str, published: YearSeries, our_sum: YearSeries, last_year: int,
+                       known_excess_years: frozenset[int] | set[int] = frozenset()) -> list[dict]:
+    """Structured twin of `world_check` warnings (same years, same order): {series_id, year, entity_sum,
+    wipo_total, kind: "exceeds_total" | "below_min_ratio", known_quirk}. Blocking years carry no row."""
+    return [row for row, blocking in _world_cases(name, published, our_sum, last_year, known_excess_years)
+            if not blocking]
 
 
 def monthly_check(months: dict[int, list[int | None]], yearly: YearSeries) -> list[str]:

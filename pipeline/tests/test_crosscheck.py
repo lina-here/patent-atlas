@@ -17,9 +17,11 @@ from pipeline.crosscheck import (
     parse_wdi,
     release_month,
     wdi_compare,
+    wdi_mismatch_rows,
     wdi_timing,
     wdi_years,
     world_check,
+    world_warning_rows,
 )
 
 
@@ -39,6 +41,15 @@ def test_wdi_mismatch_reported():
     ours = {("CH", 2022, "resident"): 1231, ("DE", 2021, "nonresident"): 18747}
     wdi = {("CH", 2022, "resident"): 1231, ("DE", 2021, "nonresident"): 18748}
     assert wdi_compare(ours, wdi) == ["WDI DE 2021 nonresident: WIPO 18747, World Bank 18748"]
+
+
+def test_wdi_mismatch_rows_structured():
+    ours = {("CH", 2022, "resident"): 1231, ("DE", 2021, "nonresident"): 18747, ("US", 2020, "resident"): 1}
+    wdi = {("CH", 2022, "resident"): 1231, ("DE", 2021, "nonresident"): 18748, ("US", 2020, "resident"): 2}
+    assert wdi_mismatch_rows(ours, wdi) == [
+        {"office": "DE", "year": 2021, "type_key": "nonresident", "wipo": 18747, "world_bank": 18748},
+        {"office": "US", "year": 2020, "type_key": "resident", "wipo": 1, "world_bank": 2}]
+    assert wdi_mismatch_rows({("CH", 2023, "resident"): None}, {("CH", 2023, "resident"): 5}) == []
 
 
 def wdi_payload(rows, indicator="IP.PAT.RESD", pages=1, lastupdated="2026-10-08"):
@@ -462,6 +473,23 @@ def test_world_check_low_coverage_warns_only_up_to_last_year():
 
 def test_world_check_skips_missing_years():
     assert world_check("world_office", {1980: None, 1981: 5}, {1980: 7, 1981: None}, 1981) == ([], [])
+
+
+def test_world_warning_rows_known_quirk_and_low_coverage():
+    published = {1990: 100, 2022: 100, 2023: 100, 2024: 100, 2025: 100}
+    our_sum = {1990: 102, 2022: 95, 2023: 89, 2024: 50, 2025: 101}  # 2025 unknown excess = blocking, no row
+    assert world_warning_rows("world_office", published, our_sum, 2023, known_excess_years={1990}) == [
+        {"series_id": "world_office", "year": 1990, "entity_sum": 102, "wipo_total": 100,
+         "kind": "exceeds_total", "known_quirk": True},
+        {"series_id": "world_office", "year": 2023, "entity_sum": 89, "wipo_total": 100,
+         "kind": "below_min_ratio", "known_quirk": False}]
+
+
+def test_world_warning_rows_match_warning_lines():
+    published, our_sum = {1990: 100, 2023: 100, 2024: 100}, {1990: 102, 2023: 89, 2024: 100}
+    _, warnings = world_check("pct_world", published, our_sum, 2023, known_excess_years={1990})
+    rows = world_warning_rows("pct_world", published, our_sum, 2023, known_excess_years={1990})
+    assert len(rows) == len(warnings) == 2 and [row["year"] for row in rows] == [1990, 2023]
 
 
 # OECD trend (warnings only)

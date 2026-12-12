@@ -50,7 +50,7 @@ def test_run_writes_outputs_with_checks(fake_pipeline, tmp_path):
     assert run.main(["--out", str(tmp_path)]) == 0
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["checks"] == {"wdi": "pass", "regression": {
-        "warn_pct": 5, "revision_count": 0, "revisions": [], "accepted": []}}  # empty dir: nothing to compare
+        "warn_pct": 5, "revision_count": 0, "revisions": [], "revision_rows": [], "accepted": []}}  # empty dir: nothing to compare
     assert (tmp_path / "entity" / "CH.json").exists()
     assert manifest["wdi_denominators"]["gdp_ppp"]["gdp_base"] == 2021  # fetched through run.Fetcher
     assert (tmp_path / "map" / "per_million.json").exists()
@@ -138,6 +138,7 @@ def test_run_regression_blocks_and_flag_accepts(fake_pipeline, tmp_path, capsys)
     assert run.main(["--out", str(tmp_path), "--accept-regression"]) == 0
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["checks"]["regression"]["accepted"] == ["entity XX (Extra land) no longer published"]
+    assert manifest["checks"]["regression"]["revision_rows"] == []
     assert manifest["checks"]["regression"]["revision_count"] == 0  # same data again: nothing revised (key types agree)
     assert not extra.exists()
 
@@ -426,7 +427,7 @@ def test_run_checks_pass(checks_env):
         "2026-10-08", [], None)
     assert summary["golden"] == ["world: live 744000 vs published 744000 (+0.00%)",
                                  "ch_origin: live 2100 vs published 2100 (+0.00%)"]
-    assert summary["world"] == []
+    assert summary["world"] == [] and summary["world_rows"] == [] and summary["wdi_warning_rows"] == []
     assert summary["golden_sources"] == [
         {"id": "world", "citation": "WIPI 2025. DOI: 10.1/x", "url": "https://example.org/wipi.pdf", "page": "p. 7"},
         {"id": "ch_origin", "citation": "PCT Yearly Review 2025", "url": "https://example.org/pyr.pdf",
@@ -501,6 +502,9 @@ def test_run_checks_wdi_older_than_release_mismatch_warns(checks_env):
     assert summary["wdi_last_updated"] == "2026-04-30"
     assert "WDI CH 2020 resident: WIPO 1135, World Bank 1136" in summary["wdi_warnings"]
     assert len(summary["wdi_warnings"]) == 16
+    assert len(summary["wdi_warning_rows"]) == 16
+    assert {"office": "CH", "year": 2020, "type_key": "resident", "wipo": 1135, "world_bank": 1136} in \
+        summary["wdi_warning_rows"]
     assert "2026-04-30" in summary["wdi_warning_reason"] and "May 2026" in summary["wdi_warning_reason"]
 
 
@@ -800,3 +804,17 @@ def test_run_checks_gender_warns_on_publication_origin_missing_from_1040(checks_
     assert ("women_any FR: in the PCT publications origin list (1010), not in the women_any list (1040): counted "
             "uncovered in group coverage") in summary["gender"]["warnings"]
     assert not [line for line in failures if "women" in line]
+
+
+def test_run_manifest_revision_rows_match_revision_lines(fake_pipeline, tmp_path):
+    assert run.main(["--out", str(tmp_path)]) == 0
+    entity = json.loads((tmp_path / "entity" / "CH.json").read_text(encoding="utf-8"))
+    totals = entity["series"]["origin_apps"]["types"]["total"]
+    new_value, totals["2015"] = totals["2015"], 1
+    (tmp_path / "entity" / "CH.json").write_text(write.dumps(entity), encoding="utf-8")
+    assert run.main(["--out", str(tmp_path)]) == 0
+    regression = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))["checks"]["regression"]
+    assert len(regression["revision_rows"]) == len(regression["revisions"]) >= 1
+    assert {"scope": "entity", "code": "CH", "series_id": "origin_apps", "type_key": "total", "measure": None,
+            "year": 2015, "old": 1, "new": new_value, "change_pct": float((new_value - 1) * 100),
+            "withdrawn": False} in regression["revision_rows"]
