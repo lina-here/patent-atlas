@@ -872,7 +872,11 @@ test("check rows present: world, WDI and revision tables with plain names, no pi
   await expect(rows.nth(2)).toContainText("Non-resident");
   await expect(rows.nth(2).locator("td").nth(6)).toHaveText("+200.0%");
   await expect(rows.nth(3)).toContainText("PCT applications with at least one woman inventor");
-  await expect(rows.nth(3).locator("td").nth(6)).toHaveText("-25.0%");
+  await expect(rows.nth(3).locator("td").nth(4)).toHaveText("33.5%"); // women_any is a share: % and fixed decimals
+  await expect(rows.nth(3).locator("td").nth(5)).toHaveText("33.0%");
+  await expect(rows.nth(3).locator("td").nth(6)).toHaveText("-1.5%");
+  await expect(rows.nth(2).locator("td").nth(4)).toHaveText("1");
+  await expect(rows.nth(2).locator("td").nth(5)).toHaveText("3");
   await expect(rows.nth(4)).toContainText("Patent applications worldwide");
   await expect(rows.nth(4).locator("td").nth(6)).toHaveText("-10.0%");
   for (const table of [world, wdi, revisions]) {

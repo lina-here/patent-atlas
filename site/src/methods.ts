@@ -5,7 +5,7 @@ import type { Config, Entities, EntityFile, EntityKind, GenderMeasure, Manifest,
 import { DASHBOARD_TILE_IDS, type DashboardTileId } from "./dashboard";
 import { listenForBoxes } from "./boxes";
 import { h, formatCount, type Child } from "./dom";
-import { fixedHalfAway, fixedPercent } from "./format";
+import { fixedHalfAway, fixedPercent, signedPercent } from "./format";
 import { GENDER_BASIS_LABEL, GENDER_TITLES, coverageFloorText, formatShare, genderCaveat, genderDecimals, genderNullText, unlistedMembersText } from "./genderText";
 import { PCT_UNLISTED_ORIGIN_GROUPS, nullReasonText, wipoTotalCounts, wipoTotalGapCause } from "./groupText";
 import { MAP_CREDIT, MAP_DISCLAIMER, MAP_STATE_LABELS, binLabel, continuingText, groupPageTarget, labelOfEntities, membershipNullText, stateInProse } from "./map";
@@ -105,7 +105,7 @@ function worldRowsTable(rows: WorldCheckRow[]): HTMLElement {
     ["World total", "Year", "Patent Atlas sum of entities", "WIPO total", "Sum ÷ WIPO total", "Note"],
     rows.map((row) => [
       WORLD_TITLES[row.series_id] ?? row.series_id, String(row.year), { num: formatCount(row.entity_sum) },
-      { num: formatCount(row.wipo_total) }, { num: percent(row.entity_sum / row.wipo_total, 2) },
+      { num: formatCount(row.wipo_total) }, { num: row.wipo_total === 0 ? "–" : percent(row.entity_sum / row.wipo_total, 2) },
       row.kind === "exceeds_total"
         ? (row.known_quirk ? "Sum above WIPO's total: known WIPO data quirk" : "Sum above WIPO's total")
         : "Sum well below WIPO's total (warning level)",
@@ -121,14 +121,17 @@ function wdiRowsTable(rows: WdiWarningRow[], entities: Entities): HTMLElement {
     ]));
 }
 
+const PERCENT = 100; // revision change_pct is in percent; signedPercent takes a ratio
+
 function revisionRowsTable(rows: RevisionRow[], entities: Entities, overview: Overview, listed: number, total: number): HTMLElement {
   const figure = (row: RevisionRow, value: number | null): string => {
     if (value === null) return "–";
-    return row.measure === "women_share" ? formatShare(value, genderDecimals(overview)) : formatCount(value);
+    // gender measures (women_any, women_share) are both percent shares; series figures are counts
+    return row.measure !== null ? formatShare(value, genderDecimals(overview)) : formatCount(value);
   };
   const change = (row: RevisionRow): string => {
     if (row.withdrawn) return "Withdrawn";
-    return row.change_pct === null ? "From zero" : `${row.change_pct > 0 ? "+" : ""}${fixedHalfAway(row.change_pct, 1)}%`;
+    return row.change_pct === null ? "From zero" : signedPercent(row.change_pct / PERCENT, 1);
   };
   return checkTable(`Past years revised by WIPO: the first ${formatCount(listed)} of ${formatCount(total)}, withdrawn figures first`,
     ["Entity", "Series", "Type", "Year", "Before", "Now", "Change"],
