@@ -54,6 +54,22 @@ export type SourceBlock = {
   years: string;
 };
 
+/** Manifest `checks.world_rows` entry: a year where our sum of entities is off WIPO's world total (warning only). */
+export type WorldCheckRow = {
+  series_id: WorldId; year: number; entity_sum: number; wipo_total: number;
+  kind: "exceeds_total" | "below_min_ratio"; known_quirk: boolean;
+};
+
+/** Manifest `checks.wdi_warning_rows` entry: a World Bank cell that differs from WIPO's value. */
+export type WdiWarningRow = { office: string; year: number; type_key: string; wipo: number; world_bank: number };
+
+/** Manifest `checks.regression.revision_rows` entry: a past year WIPO revised. Entity rows: `code` = entity code, series
+ * and type set (gender: `measure` set, series and type null). Overview rows: `code` = world id, or "world" for gender. */
+export type RevisionRow = {
+  scope: "entity" | "overview"; code: string; series_id: SeriesId | null; type_key: string | null;
+  measure: GenderMeasure | null; year: number; old: number; new: number | null; change_pct: number | null; withdrawn: boolean;
+};
+
 export type EntityKind = "country" | "historical" | "regional_office";
 
 export type EntityRef = {
@@ -494,9 +510,13 @@ export type Manifest = {
     wdi_last_updated: string | null;
     wdi_warnings: string[];
     wdi_warning_reason: string | null;
+    /** Structured twin of `wdi_warnings` (pipeline/check_rows.py); absent in a manifest written before it existed. */
+    wdi_warning_rows?: WdiWarningRow[];
     golden: string[];
     golden_sources: GoldenSource[];
     world: string[];
+    /** Structured twin of `world` (pipeline/check_rows.py); absent in a manifest written before it existed. */
+    world_rows?: WorldCheckRow[];
     world_sum_ratio: Record<WorldId, SumRatio>;
     oecd: string[];
     /** PCT monthly vs yearly warnings (pipeline/crosscheck.py monthly_check); absent in a manifest written before v0.2a. */
@@ -510,7 +530,11 @@ export type Manifest = {
     ratios?: Partial<Record<WipoRatioId, RatioCheck>>;
     /** Refresh against the committed data (pipeline/regress.py): `revisions` = first lines of `revision_count`; `accepted` =
      * blocking lines a local run accepted. Absent in a manifest written before v0.2b. */
-    regression?: { warn_pct: number; revision_count: number; revisions: string[]; accepted: string[] };
+    regression?: {
+      warn_pct: number; revision_count: number; revisions: string[]; accepted: string[];
+      /** Structured twin of `revisions`, same order (pipeline/regress.py ROW_KEYS); absent before it existed. */
+      revision_rows?: RevisionRow[];
+    };
   };
 };
 

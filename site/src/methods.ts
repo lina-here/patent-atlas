@@ -1,7 +1,7 @@
 // Methods page: static explanations + every number read from manifest.json, overview.json and
 // entity/CH.json (no figure typed into the page). Formulas restate pipeline/derive.py in words.
 import type { GroupNullReason, GroupsFile } from "./atlas";
-import type { Config, Entities, EntityFile, EntityKind, GenderMeasure, Manifest, Overview, RatioCheck, RatioDenominator, RatioMethod, SeriesBreak, SeriesId, SourceBlock, WipoRatioId, WorldId } from "./data";
+import type { Config, Entities, EntityFile, EntityKind, GenderMeasure, Manifest, Overview, RatioCheck, RatioDenominator, RatioMethod, RevisionRow, SeriesBreak, SeriesId, SourceBlock, WdiWarningRow, WipoRatioId, WorldCheckRow, WorldId } from "./data";
 import { DASHBOARD_TILE_IDS, type DashboardTileId } from "./dashboard";
 import { listenForBoxes } from "./boxes";
 import { h, formatCount, type Child } from "./dom";
@@ -67,6 +67,76 @@ function percent(ratio: number | null, decimals: number): string {
 function list(items: string[], empty: string): HTMLElement {
   if (items.length === 0) return h("p", { class: "muted" }, empty);
   return h("ul", { class: "check-lines" }, items.map((item) => h("li", {}, h("code", {}, item))));
+}
+
+/** One cell of a check table: text, or `{ num }` for a right-aligned figure. */
+type CheckCell = string | { num: string };
+
+/** Plain table of check results (class data-table, like the world ratios table), one row per entry; every cell is text
+ * the reader can use: names and figures, never pipeline keys. */
+function checkTable(caption: string, headers: string[], rows: CheckCell[][]): HTMLElement {
+  return h("table", { class: "data-table check-table" },
+    h("caption", {}, caption),
+    h("thead", {}, h("tr", {}, headers.map((header) => h("th", {}, header)))),
+    h("tbody", {}, rows.map((row) => h("tr", {}, row.map((cell) =>
+      typeof cell === "string" ? h("td", {}, cell) : h("td", { class: "num" }, cell.num))))),
+  );
+}
+
+/** Type keys of entity files (origin_apps total/resident/abroad; office_apps total/resident/nonresident). */
+const TYPE_LABELS: Record<string, string> = { total: "Total", resident: "Resident", nonresident: "Non-resident", abroad: "Abroad" };
+
+function typeLabel(key: string | null): string {
+  return key === null ? "–" : TYPE_LABELS[key] ?? key.replace(/_/g, " ");
+}
+
+/** Entity name from the entity list the page already loads; the code when the list has none. */
+function entityName(entities: Entities, code: string): string {
+  return entities.find((entity) => entity.code === code)?.label ?? code;
+}
+
+/** Signed whole number ("+1", "-2"); formatCount groups thousands. */
+function signedCount(value: number): string {
+  return `${value > 0 ? "+" : ""}${formatCount(value)}`;
+}
+
+function worldRowsTable(rows: WorldCheckRow[]): HTMLElement {
+  return checkTable("Years where the sum of all reporting entities differs from WIPO's world total",
+    ["World total", "Year", "Patent Atlas sum of entities", "WIPO total", "Sum ÷ WIPO total", "Note"],
+    rows.map((row) => [
+      WORLD_TITLES[row.series_id] ?? row.series_id, String(row.year), { num: formatCount(row.entity_sum) },
+      { num: formatCount(row.wipo_total) }, { num: percent(row.entity_sum / row.wipo_total, 2) },
+      row.kind === "exceeds_total"
+        ? (row.known_quirk ? "Sum above WIPO's total: known WIPO data quirk" : "Sum above WIPO's total")
+        : "Sum well below WIPO's total (warning level)",
+    ]));
+}
+
+function wdiRowsTable(rows: WdiWarningRow[], entities: Entities): HTMLElement {
+  return checkTable("Office figures that differ between WIPO and the World Bank",
+    ["Office", "Year", "Applications by", "WIPO", "World Bank", "Difference"],
+    rows.map((row) => [
+      entityName(entities, row.office), String(row.year), typeLabel(row.type_key), { num: formatCount(row.wipo) },
+      { num: formatCount(row.world_bank) }, { num: signedCount(row.world_bank - row.wipo) },
+    ]));
+}
+
+function revisionRowsTable(rows: RevisionRow[], entities: Entities, overview: Overview, listed: number, total: number): HTMLElement {
+  const figure = (row: RevisionRow, value: number | null): string => {
+    if (value === null) return "–";
+    return row.measure === "women_share" ? formatShare(value, genderDecimals(overview)) : formatCount(value);
+  };
+  const change = (row: RevisionRow): string => {
+    if (row.withdrawn) return "Withdrawn";
+    return row.change_pct === null ? "From zero" : `${row.change_pct > 0 ? "+" : ""}${fixedHalfAway(row.change_pct, 1)}%`;
+  };
+  return checkTable(`Past years revised by WIPO: the first ${formatCount(listed)} of ${formatCount(total)}, withdrawn figures first`,
+    ["Entity", "Series", "Type", "Year", "Before", "Now", "Change"],
+    rows.map((row) => [
+      row.scope === "entity" ? entityName(entities, row.code) : row.code === "world" ? "World" : (WORLD_TITLES[row.code as WorldId] ?? row.code),
+      row.measure !== null ? GENDER_TITLES[row.measure] : row.series_id !== null ? (SERIES_TITLES[row.series_id] ?? row.series_id) : "–",
+      typeLabel(row.type_key), String(row.year), { num: figure(row, row.old) }, { num: figure(row, row.new) }, { num: change(row) },
+    ]));
 }
 
 function labelsOf(entities: Entities, kind: EntityKind): string {
@@ -173,6 +243,7 @@ function definitionsSection({ manifest, entities, swiss }: MethodsData): Section
 }
 
 function worldSection({ manifest, overview }: MethodsData): Section {
+  const worldRows = manifest.checks.world_rows;
   const ratios = manifest.checks.world_sum_ratio;
   return {
     id: "world-totals",
@@ -194,7 +265,8 @@ function worldSection({ manifest, overview }: MethodsData): Section {
             h("td", { class: "num" }, percent(ratios[id].min, 2)), h("td", { class: "num" }, percent(ratios[id].max, 2))))),
       ),
       h("h3", {}, "Known WIPO years where the office sum exceeds the world total"),
-      list(manifest.checks.world, "None in this release."),
+      worldRows === undefined ? list(manifest.checks.world, "None in this release.")
+        : worldRows.length === 0 ? h("p", { class: "muted" }, "None in this release.") : worldRowsTable(worldRows),
     ],
   };
 }
@@ -753,7 +825,7 @@ function ratioCheckSection({ manifest, overview }: MethodsData): Section | null 
   };
 }
 
-function regressionBlock({ manifest }: MethodsData): Child[] {
+function regressionBlock({ manifest, entities, overview }: MethodsData): Child[] {
   const regression = manifest.checks.regression;
   return [
     h("h3", { id: "check-regression" }, "Against the data already published"),
@@ -765,7 +837,9 @@ function regressionBlock({ manifest }: MethodsData): Child[] {
         h("p", {}, `Warning threshold: a past year changed by more than ${limitPercent(regression.warn_pct / 100)}% `,
           `(or a figure that is now gone). ${formatCount(regression.revision_count)} ${regression.revision_count === 1 ? "revision" : "revisions"}`,
           regression.revisions.length > 0 ? `, the first ${formatCount(regression.revisions.length)} listed:` : "."),
-        regression.revisions.length > 0 && list(regression.revisions, ""),
+        regression.revision_rows !== undefined
+          ? regression.revision_rows.length > 0 && revisionRowsTable(regression.revision_rows, entities, overview, regression.revision_rows.length, regression.revision_count)
+          : regression.revisions.length > 0 && list(regression.revisions, ""),
         h("p", {}, "Accepted blocking lines:"),
         list(regression.accepted, "None."),
       ],
@@ -796,7 +870,7 @@ function checksSection(data: MethodsData): Section {
       ),
       checks.wdi_warnings.length > 0 && [
         h("p", { class: "wdi-warning-reason" }, checks.wdi_warning_reason ?? ""),
-        list(checks.wdi_warnings, ""),
+        checks.wdi_warning_rows !== undefined ? wdiRowsTable(checks.wdi_warning_rows, data.entities) : list(checks.wdi_warnings, ""),
       ],
       h("h3", { id: "check-golden" }, "Published WIPO figures (blocking)"),
       h("p", {}, "Headline figures from WIPO's World Intellectual Property Indicators and PCT Yearly Review must agree with the published value: ",
