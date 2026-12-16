@@ -233,7 +233,7 @@ test("contract: every chart card has a caption with the source line, a cite text
   await expect(cards).toHaveCount(OVERVIEW_CHARTS.length);
   for (const card of await cards.all()) {
     await expect(card.locator("figcaption .source-line")).toContainText(
-      /^Source: WIPO Statistics Database \(release .+, retrieved \d{4}-\d{2}-\d{2}, data version \S+\); analysis: Patent Atlas$/,
+      /^Source: WIPO Statistics Database \(release .+, retrieved \d{4}-\d{2}-\d{2}, data version \S+\); analysis: Patent Snapshot$/,
     );
     await expect(card.locator(".cite-text")).toHaveText(new RegExp(config.author));
     await expect(card.locator(".chart-query a")).toHaveAttribute("href", /^https:\/\/www3\.wipo\.int\/ipstats\//);
@@ -282,7 +282,7 @@ test("new overview cards: source line, cite text and the WIPO query each", async
   for (const id of ["rank-race", "continent-share", "size-growth", "pct-monthly"]) {
     const card = page.locator(`.chart-card[data-chart="${id}"]`);
     await expect(card.locator(".source-line")).toHaveText(
-      /^Source: WIPO Statistics Database \(release .+, retrieved \d{4}-\d{2}-\d{2}, data version \S+\); analysis: Patent Atlas$/);
+      /^Source: WIPO Statistics Database \(release .+, retrieved \d{4}-\d{2}-\d{2}, data version \S+\); analysis: Patent Snapshot$/);
     await card.getByRole("button", { name: "Cite this", exact: true }).click();
     await expect(card.locator(".cite-text")).toContainText(config.author);
     await expect(card.locator(".cite-text")).toContainText(`chart=${id}`);

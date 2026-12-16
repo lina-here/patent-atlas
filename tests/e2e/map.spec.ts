@@ -22,7 +22,7 @@ const LABELS = new Map(entities.map((entity) => [entity.code, entity.label]));
 
 const COUNTRIES = new Map(entities.filter((entity) => entity.kind === "country").map((entity) => [entity.code, entity]));
 const DISCLAIMER = "The boundaries and names shown and the designations used on this map do not imply official " +
-  "endorsement or acceptance by Patent Atlas or WIPO.";
+  "endorsement or acceptance by Patent Snapshot or WIPO.";
 const map = (page: Page) => page.locator('.chart-card[data-chart="world-map"]');
 
 function trackErrors(page: Page): string[] {
@@ -1483,7 +1483,7 @@ test("PCT membership: source line names WIPO's list and its count and status dat
   const line = map(page).locator("figcaption .source-line");
   await expect(line).toHaveCount(1);
   await expect(line).toHaveText(new RegExp(`^Source: WIPO, PCT Contracting States\\. ${pct.count[lastPct]} States on ${pct.status_on} ` +
-    `\\(retrieved ${pct.retrieved}, data version \\S+\\); analysis: Patent Atlas$`));
+    `\\(retrieved ${pct.retrieved}, data version \\S+\\); analysis: Patent Snapshot$`));
   await expect(line.locator("a")).toHaveAttribute("href", pct.source_url);
   await expect(line.locator("a")).toHaveText("WIPO, PCT Contracting States");
   await expect(line).not.toContainText("WIPO Statistics Database");

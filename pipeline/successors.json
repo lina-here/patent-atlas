@@ -1,7 +1,7 @@
 {
  "sources": [
   {
-   "name": "Patent Atlas data check: former entities (WIPO labels and data years, WIPO Statistics Database)",
+   "name": "Patent Snapshot data check: former entities (WIPO labels and data years, WIPO Statistics Database)",
    "path": "docs/research/2026-10-20-v0.2a-data-check.md",
    "section": "3. Former entities",
    "retrieved": "2026-10-20"

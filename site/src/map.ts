@@ -114,7 +114,7 @@ const PATH_DIGITS = 1;
 /** Zoomed map (group page): height at most this × width, so a tall group (South America) keeps the card on screen. */
 const FOCUS_MAX_HEIGHT_RATIO = 1;
 export const MAP_DISCLAIMER = "The boundaries and names shown and the designations used on this map do not imply " +
-  "official endorsement or acceptance by Patent Atlas or WIPO.";
+  "official endorsement or acceptance by Patent Snapshot or WIPO.";
 export const MAP_CREDIT = "Map: Natural Earth (public domain), via world-atlas (ISC licence).";
 /** Legend wording of the special states (the methods page describes the same states with these labels). */
 export const MAP_STATE_LABELS = {

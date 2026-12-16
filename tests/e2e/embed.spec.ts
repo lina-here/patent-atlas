@@ -37,7 +37,7 @@ test("world chart in the embed theme: one svg, source line, cite link, disclaime
   await expect(page.locator(".chart-card svg").first()).toBeVisible();
   await expect(page.locator(".source-line")).toContainText(`Source: WIPO Statistics Database (release `);
   await expect(page.locator(".source-line")).toContainText(`retrieved ${manifest.retrieved}`);
-  await expect(page.locator(".source-line")).toContainText("analysis: Patent Atlas");
+  await expect(page.locator(".source-line")).toContainText("analysis: Patent Snapshot");
   await expect(page.locator("button")).toHaveCount(0);
   await expect(page.locator("footer")).toContainText(DISCLAIMER);
   await expect(page.locator("header.site-header")).toHaveCount(0);

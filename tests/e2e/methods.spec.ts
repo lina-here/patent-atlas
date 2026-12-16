@@ -746,8 +746,8 @@ test("methods: one voice and plain wording in the computed cases, checks, women 
   await expect(cases.locator("dt")).toHaveText(["A country-year WIPO publishes no value for", "Regions and continents", "PCT per million", "No denominator"]);
   await expect(cases.locator("strong")).toHaveCount(0);
   await expect(page.locator("main")).not.toContainText("Our sum");
-  await expect(page.locator("#world-totals th", { hasText: "÷ WIPO total" })).toHaveText("Patent Atlas sum ÷ WIPO total, lowest");
-  await expect(page.locator("#cross-checks")).toContainText("The Patent Atlas sum of reporting entities against WIPO's totals");
+  await expect(page.locator("#world-totals th", { hasText: "÷ WIPO total" })).toHaveText("Patent Snapshot sum ÷ WIPO total, lowest");
+  await expect(page.locator("#cross-checks")).toContainText("The Patent Snapshot sum of reporting entities against WIPO's totals");
   await expect(page.locator("#check-golden")).toHaveText("Published WIPO figures (blocking)");
   // the range as the methods page writes a signed whole percent (+x% above zero)
   const [low, high] = overview.method.group_crosscheck_range.map((value: number) => `${Math.round(value * 100) > 0 ? "+" : ""}${Math.round(value * 100)}%`);

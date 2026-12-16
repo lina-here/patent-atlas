@@ -102,7 +102,7 @@ function signedCount(value: number): string {
 
 function worldRowsTable(rows: WorldCheckRow[]): HTMLElement {
   return checkTable("Years where the sum of all reporting entities differs from WIPO's world total",
-    ["World total", "Year", "Patent Atlas sum of entities", "WIPO total", "Sum ÷ WIPO total", "Note"],
+    ["World total", "Year", "Patent Snapshot sum of entities", "WIPO total", "Sum ÷ WIPO total", "Note"],
     rows.map((row) => [
       WORLD_TITLES[row.series_id] ?? row.series_id, String(row.year), { num: formatCount(row.entity_sum) },
       { num: formatCount(row.wipo_total) }, { num: row.wipo_total === 0 ? "–" : percent(row.entity_sum / row.wipo_total, 2) },
@@ -173,7 +173,7 @@ function sourcesSection({ cfg, params, manifest, overview }: MethodsData): Secti
     body: [
       h("p", {}, "All figures come from the ",
         dataCenterUrl ? h("a", { href: dataCenterUrl, rel: "noopener" }, dataCenter) : dataCenter,
-        " (WIPO Statistics Database); Patent Atlas computes growth, shares, ranks and world comparisons from them. ",
+        " (WIPO Statistics Database); Patent Snapshot computes growth, shares, ranks and world comparisons from them. ",
         "Patent and PCT statistics follow separate release cycles, each with its own release date."),
       h("dl", { class: "facts" },
         (Object.keys(manifest.releases) as (keyof typeof TAB_TITLES)[]).map((tab) => [
@@ -259,10 +259,10 @@ function worldSection({ manifest, overview }: MethodsData): Section {
         presentSources(overview).filter(([id]) => overview.share_denominator[id]).map(([id]) =>
           h("li", {}, `${SERIES_TITLES[id]}: share of ${overview.share_denominator[id]}.`)),
       ),
-      h("p", {}, "Patent Atlas adds up all reporting entities only as a check. A sum above WIPO's total is treated as a data error and stops ",
+      h("p", {}, "Patent Snapshot adds up all reporting entities only as a check. A sum above WIPO's total is treated as a data error and stops ",
         "publication, except in years where WIPO's own data are known to show this (listed below as warnings)."),
       h("table", { class: "data-table" },
-        h("thead", {}, h("tr", {}, h("th", {}, "World total"), h("th", {}, "Years"), h("th", {}, "Patent Atlas sum ÷ WIPO total, lowest"), h("th", {}, "highest"))),
+        h("thead", {}, h("tr", {}, h("th", {}, "World total"), h("th", {}, "Years"), h("th", {}, "Patent Snapshot sum ÷ WIPO total, lowest"), h("th", {}, "highest"))),
         h("tbody", {}, (Object.keys(ratios) as WorldId[]).map((id) =>
           h("tr", {}, h("td", {}, WORLD_TITLES[id] ?? id), h("td", {}, ratios[id].years ?? "–"),
             h("td", { class: "num" }, percent(ratios[id].min, 2)), h("td", { class: "num" }, percent(ratios[id].max, 2))))),
@@ -720,7 +720,7 @@ function scaleSection({ manifest, overview, entities }: MethodsData): Section | 
     title: "Per capita and per GDP",
     body: [
       h("p", {}, "Applications are put in proportion to population and to economic size so that small and large economies can be compared. ",
-        "Wherever WIPO publishes the figure, Patent Atlas shows WIPO's value as published and labels it ", h("strong", {}, RATIO_BASIS_LABEL.wipo),
+        "Wherever WIPO publishes the figure, Patent Snapshot shows WIPO's value as published and labels it ", h("strong", {}, RATIO_BASIS_LABEL.wipo),
         ". Where WIPO publishes none, the figure is computed and labelled exactly “", h("strong", {}, RATIO_BASIS_LABEL.computed), "”."),
       h("h3", {}, "WIPO's own indicators"),
       h("ul", { class: "ratio-labels" }, (method.wipo_ratio_ids as WipoRatioId[]).map((id) => h("li", {},
@@ -817,7 +817,7 @@ function ratioCheckSection({ manifest, overview }: MethodsData): Section | null 
     id: "ratio-check",
     title: "Cross-check with WIPO",
     body: [
-      h("p", {}, "For every WIPO ratio value whose inputs Patent Atlas also has, the computed value is compared with WIPO's published figure. The site always shows WIPO's value. ",
+      h("p", {}, "For every WIPO ratio value whose inputs Patent Snapshot also has, the computed value is compared with WIPO's published figure. The site always shows WIPO's value. ",
         `A cell passes when the two differ by at most ${method.abs_tolerance} + ${limitPercent(method.rel_tolerance)}% of WIPO's value.`),
       h("p", {}, "Each ratio is tested on its own: of its two tests below, one blocks the update and the other only warns. ",
         "The World row always blocks: a World cell outside tolerance, or no World cell compared, stops the update. ",
@@ -884,7 +884,7 @@ function checksSection(data: MethodsData): Section {
       h("ul", { class: "golden-sources" }, checks.golden_sources.map((src) => h("li", {},
         h("code", {}, src.id), `: ${src.citation}. ${src.page}. `, h("a", { href: src.url, rel: "noopener" }, src.url)))),
       h("h3", {}, "World totals (blocking)"),
-      h("p", {}, "The Patent Atlas sum of reporting entities against WIPO's totals: see ", h("a", { href: "#world-totals" }, "World totals and shares"), "."),
+      h("p", {}, "The Patent Snapshot sum of reporting entities against WIPO's totals: see ", h("a", { href: "#world-totals" }, "World totals and shares"), "."),
       h("h3", {}, "OECD trend (warning only)"),
       h("p", {}, "OECD patent statistics (PATSTAT, priority date) are counted differently, so only the direction of yearly change for the largest PCT origins is compared. Differences are logged."),
       list(checks.oecd, "No differences in direction flagged."),
@@ -909,7 +909,7 @@ function revisionsSection(): Section {
     body: [
       h("p", {}, "WIPO revises past years as offices send corrections. Every update fetches each series' whole year range again, so figures for earlier years can change between releases. ",
         `WIPO withholds the most recent months of PCT data. ${PCT_LATE_FILINGS}`),
-      h("p", {}, "Patent Atlas checks for a new release every month. Each figure carries the release and retrieval date it came from."),
+      h("p", {}, "Patent Snapshot checks for a new release every month. Each figure carries the release and retrieval date it came from."),
     ],
   };
 }
@@ -1097,7 +1097,7 @@ function womenSection(data: MethodsData): Section | null {
     id: "women-inventors",
     title: "Women inventors",
     body: [
-      h("p", {}, "WIPO's Data Center publishes shares only (no counts) of women inventors on PCT applications. Patent Atlas shows WIPO's figures as published, ",
+      h("p", {}, "WIPO's Data Center publishes shares only (no counts) of women inventors on PCT applications. Patent Snapshot shows WIPO's figures as published, ",
         "by publication year, and computes group values only where the rule below allows it."),
       part("women-measures", "The two measures",
       h("p", {}, "They count different things and are never drawn on one axis. For the two country measures years run from ",
@@ -1113,12 +1113,12 @@ function womenSection(data: MethodsData): Section | null {
         `WIPO's notes: ${note.citation}, ${note.page}. `, h("a", { href: note.url, rel: "noopener" }, note.url),
         methodologyUrl && [" How WIPO attributes gender to inventors: its methodology page, ", h("a", { href: methodologyUrl, rel: "noopener" }, methodologyUrl), "."]),
       h("p", {}, "The denominator (all applications, or only those whose inventors WIPO could attribute a gender to) is not stated in the PCT Yearly Review 2026; ",
-        "Patent Atlas has not checked WIPO's methodology pages for it and assumes neither. ",
-        `Basis, denominator and the checks behind them: Patent Atlas research note ${WOMEN_RESEARCH_NOTE}.`),
+        "Patent Snapshot has not checked WIPO's methodology pages for it and assumes neither. ",
+        `Basis, denominator and the checks behind them: Patent Snapshot research note ${WOMEN_RESEARCH_NOTE}.`),
       h("p", {}, "Weights for group values are PCT publications by origin (WIPO table 1010, class Total, by publication year), ",
         "never filings by filing year.")),
       part("women-omissions", "Omissions",
-      h("p", {}, "WIPO leaves some origin-years out. Patent Atlas shows such a year as “no data reported” with the reason “", genderNullText("not_published", overview),
+      h("p", {}, "WIPO leaves some origin-years out. Patent Snapshot shows such a year as “no data reported” with the reason “", genderNullText("not_published", overview),
         "”: never 0, never interpolated. The omissions are not explained by size alone: the research note finds that no origin-year with few PCT publications is published, ",
         "yet some origin-years above that size are still unpublished (research note, section on omissions). So no small-count rule is added: a share WIPO publishes is shown, ",
         "and the country ranking shows each origin's PCT publications beside it. ",
@@ -1173,7 +1173,7 @@ function disclaimerSection(): Section {
   return {
     id: "disclaimer",
     title: "Disclaimer",
-    body: [h("p", { class: "disclaimer" }, DISCLAIMER), h("p", {}, "Patent Atlas is independent and not affiliated with or endorsed by WIPO.")],
+    body: [h("p", { class: "disclaimer" }, DISCLAIMER), h("p", {}, "Patent Snapshot is independent and not affiliated with or endorsed by WIPO.")],
   };
 }
 
@@ -1207,7 +1207,7 @@ export function renderMethods(el: HTMLElement, data: MethodsData): void {
   el.replaceChildren(
     h("header", { class: "page-intro" },
       h("h1", {}, "Methods and sources"),
-      h("p", { class: "lede" }, "The data behind Patent Atlas: sources and release dates, definitions, formulas, and the checks run before each ",
+      h("p", { class: "lede" }, "The data behind Patent Snapshot: sources and release dates, definitions, formulas, and the checks run before each ",
         "update against WIPO's published figures, World Bank and OECD data. Patent and PCT figures come from the WIPO Statistics Database; population ",
         "and GDP for the per capita and per GDP figures come from the World Bank's World Development Indicators (WDI)."),
       h("p", { class: "methods-made" }, AI_METHODS_LINE),
