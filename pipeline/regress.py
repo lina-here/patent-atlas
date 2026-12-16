@@ -12,7 +12,8 @@ old 0 -> any other value; old value -> null or absent ("withdrawn"). Gender (wom
 data committed before it had one is not compared. The latest committed
 year is not compared (WIPO revises it routinely). Old null -> value = backfill, not listed. Sorted: withdrawn
 first (a figure the site showed is gone), then 0 base, then |change| % descending; first REVISION_LIST_MAX kept,
-all counted.
+all counted. Each kept line has a structured twin in `Regression.revision_rows` (manifest
+`checks.regression.revision_rows`; keys: `ROW_KEYS`), same order and cap.
 Out dir without manifest.json (first run) -> nothing compared.
 """
 from __future__ import annotations
@@ -29,6 +30,11 @@ REVISION_WARN_PCT = 5
 REVISION_LIST_MAX = 20
 # sort tier: withdrawn, then 0 -> value (no finite percentage), then by |change| %
 TIER_WITHDRAWN, TIER_ZERO_BASE, TIER_CHANGED = 2, 1, 0
+# manifest checks.regression.revision_rows entry (check_rows.py validates). scope "entity": code = entity code;
+# "overview": code = world id (world_office, pct_world) or "world" (gender). series_id/type_key null for gender;
+# measure null for series values. change_pct = signed % to 1 decimal; null when withdrawn or old is 0.
+ROW_KEYS = ("scope", "code", "series_id", "type_key", "measure", "year", "old", "new", "change_pct", "withdrawn")
+Found = tuple[int, Decimal, str, dict]
 
 
 @dataclass
@@ -36,6 +42,7 @@ class Regression:
     blocking: list[str] = field(default_factory=list)
     revisions: list[str] = field(default_factory=list)
     revision_count: int = 0
+    revision_rows: list[dict] = field(default_factory=list)  # one per `revisions` line, same order
 
 
 def _read(path: Path) -> dict:
@@ -47,22 +54,27 @@ def _decimal(value: int | float) -> Decimal:
 
 
 def _revised(where: str, old: dict[str, int | float | None], new: dict[str, int | float | None],
-             before: int) -> list[tuple[int, Decimal, str]]:
-    """(sort tier, |change| %, line) per year < `before` whose committed value `old` was revised past the warning rule."""
+             before: int, context: dict) -> list[Found]:
+    """(sort tier, |change| %, line, row) per year < `before` whose committed value `old` was revised past the warning
+    rule. `context` = the row's scope, code, series_id, type_key, measure."""
     found = []
     for year, was in old.items():
         if int(year) >= before or was is None:
             continue
         now = new.get(year)
         if now is None:
-            found.append((TIER_WITHDRAWN, Decimal(0), f"{where} {year}: {was} -> null (withdrawn)"))
+            row = {**context, "year": int(year), "old": was, "new": None, "change_pct": None, "withdrawn": True}
+            found.append((TIER_WITHDRAWN, Decimal(0), f"{where} {year}: {was} -> null (withdrawn)", row))
         elif was == 0:
             if now != 0:
-                found.append((TIER_ZERO_BASE, Decimal(0), f"{where} {year}: 0 -> {now}"))
+                row = {**context, "year": int(year), "old": was, "new": now, "change_pct": None, "withdrawn": False}
+                found.append((TIER_ZERO_BASE, Decimal(0), f"{where} {year}: 0 -> {now}", row))
         elif was > 0 and abs(_decimal(now) - _decimal(was)) * 100 > _decimal(was) * REVISION_WARN_PCT:
             change = ((_decimal(now) - _decimal(was)) * 100 / _decimal(was)).quantize(Decimal("0.1"),
                                                                                        rounding=ROUND_HALF_UP)
-            found.append((TIER_CHANGED, abs(change), f"{where} {year}: {was} -> {now} ({change:+}%)"))
+            row = {**context, "year": int(year), "old": was, "new": now, "change_pct": float(change),
+                   "withdrawn": False}
+            found.append((TIER_CHANGED, abs(change), f"{where} {year}: {was} -> {now} ({change:+}%)", row))
     return found
 
 
@@ -80,14 +92,14 @@ def _moved_back_overview(old_overview: dict, new_overview: dict) -> list[str]:
     return lines
 
 
-def _gender_revised(where: str, old: dict, new: dict, old_last: dict[str, int]) -> list[tuple[int, Decimal, str]]:
+def _gender_revised(where: str, old: dict, new: dict, old_last: dict[str, int], context: dict) -> list[Found]:
     """Revised past gender values: `old` / `new` = {measure: {"value": {year: share}}}; measures without a committed
     last_year (data before Stage W) skipped."""
     found = []
     for measure, block in sorted(old.items()):
         if measure in old_last:
             found += _revised(f"{where} {measure}", block["value"], new.get(measure, {}).get("value", {}),
-                              old_last[measure])
+                              old_last[measure], {**context, "measure": measure})
     return found
 
 
@@ -109,7 +121,7 @@ def compare(outputs: dict[Path, dict | list], root: Path) -> Regression:
             if path.relative_to(root) not in outputs:
                 blocking.append(f"{kind} {path.stem} ({_read(path).get('label', path.stem)}) no longer published")
 
-    found: list[tuple[int, Decimal, str]] = []
+    found: list[Found] = []
     for path in sorted(outputs):
         if path.parent != write.ENTITY_DIR or not (root / path).is_file():
             continue
@@ -120,17 +132,23 @@ def compare(outputs: dict[Path, dict | list], root: Path) -> Regression:
             new_types = new_series.get(series_id, {}).get("types", {})
             for type_key, years in block["types"].items():
                 found += _revised(f"entity {path.stem} {series_id} {type_key}", years, new_types.get(type_key, {}),
-                                  old_last[series_id])
+                                  old_last[series_id],
+                                  {"scope": "entity", "code": path.stem, "series_id": series_id,
+                                   "type_key": type_key, "measure": None})
         found += _gender_revised(f"entity {path.stem}", old_entity.get("gender", {}), outputs[path].get("gender", {}),
-                                 old_last)
+                                 old_last, {"scope": "entity", "code": path.stem, "series_id": None, "type_key": None})
     for key in write.PUBLISHED_WORLDS:
         series_id = WORLD_SOURCES[key][0]
         if series_id in old_last:
             # worlds are cut at their own world_last_year, which can lag the series' last_year
             before = old_overview.get("world_last_year", {}).get(key, old_last[series_id])
-            found += _revised(f"overview {key}", old_overview.get(key, {}), new_overview.get(key, {}), before)
+            found += _revised(f"overview {key}", old_overview.get(key, {}), new_overview.get(key, {}), before,
+                              {"scope": "overview", "code": key, "series_id": series_id, "type_key": None,
+                               "measure": None})
     old_world, new_world = ({measure: {"value": years} for measure, years in overview.get("gender", {}).get(
         "world", {}).items()} for overview in (old_overview, new_overview))
-    found += _gender_revised("overview world", old_world, new_world, old_last)
+    found += _gender_revised("overview world", old_world, new_world, old_last,
+                             {"scope": "overview", "code": "world", "series_id": None, "type_key": None})
     found.sort(key=lambda item: (-item[0], -item[1], item[2]))
-    return Regression(blocking, [line for _, _, line in found[:REVISION_LIST_MAX]], len(found))
+    kept = found[:REVISION_LIST_MAX]
+    return Regression(blocking, [line for _, _, line, _ in kept], len(found), [row for *_, row in kept])

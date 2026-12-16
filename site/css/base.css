@@ -480,6 +480,7 @@ input {
 .data-table th:last-child,
 .data-table td:last-child { padding-right: 0; }
 .data-table th { font-weight: var(--weight-strong); border-bottom-color: var(--rule-strong); }
+.data-table caption { text-align: left; font-weight: var(--weight-strong); padding-bottom: var(--space-1); }
 .data-table .num { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 
 /* Women-inventors page and country / region women cards: the trend charts stacked (tiles above them, a one-line

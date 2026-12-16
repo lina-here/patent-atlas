@@ -21,7 +21,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from pipeline import crosscheck, gender, groups, m49, pct_states, regress, releases as versions, scale, wdi, write
+from pipeline import check_rows, crosscheck, gender, groups, m49, pct_states, regress, releases as versions, scale, wdi, write
 from pipeline.collect import SeriesData, collect, releases
 from pipeline.crosscheck import CheckError, Fetch, Fetcher
 from pipeline.entities import classify
@@ -195,12 +195,14 @@ def run_checks(collected: dict, outputs: dict[Path, dict | list], fetcher: Fetch
     failures: list[str] = []
     worlds = ctx.worlds
     world_warnings: list[str] = []
+    world_rows: list[dict] = []
     for key in ("world_office", "pct_world"):
         known = crosscheck.WORLD_OFFICE_EXCESS_YEARS if key == "world_office" else frozenset()
         world = worlds[key]
         blocking, warnings = crosscheck.world_check(key, world.published, world.our_sum, world.last_year, known)
         failures += blocking
         world_warnings += warnings
+        world_rows += crosscheck.world_warning_rows(key, world.published, world.our_sum, world.last_year, known)
 
     office = data["office_apps"]
     first, last = crosscheck.wdi_years(office.last_year)
@@ -211,9 +213,11 @@ def run_checks(collected: dict, outputs: dict[Path, dict | list], fetcher: Fetch
             for type_key in crosscheck.WDI_INDICATORS.values() for year in range(first, last + 1)}
     compared = sum(1 for key, value in ours.items() if value is not None and wdi_sample.cells.get(key) is not None)
     mismatches = crosscheck.wdi_compare(ours, wdi_sample.cells)
+    mismatch_rows = crosscheck.wdi_mismatch_rows(ours, wdi_sample.cells)
     # timing excuses value mismatches only (WDI behind a WIPO revision), never a missing office or no overlap
     lagging, timing = crosscheck.wdi_timing(wdi_sample.last_updated, outputs[write.MANIFEST]["releases"].get("ips"))
     wdi_warnings = mismatches if lagging else []
+    wdi_warning_rows = mismatch_rows if lagging else []
     wdi_failures = [] if lagging or not mismatches else [*mismatches, timing]
     wdi_failures += [f"WDI sample office {code} not in office_apps" for code in missing]
     if compared == 0:
@@ -252,10 +256,12 @@ def run_checks(collected: dict, outputs: dict[Path, dict | list], fetcher: Fetch
                      f"compared (blank on either side skipped)",
         "wdi_last_updated": wdi_sample.last_updated.isoformat() if wdi_sample.last_updated else None,
         "wdi_warnings": wdi_warnings,
+        "wdi_warning_rows": wdi_warning_rows,  # structured twin of wdi_warnings (check_rows.py)
         "wdi_warning_reason": timing if wdi_warnings else None,
         "golden": golden_notes,
         "golden_sources": crosscheck.golden_sources(golden),
         "world": world_warnings,
+        "world_rows": world_rows,  # structured twin of world (check_rows.py)
         "world_sum_ratio": {key: crosscheck.sum_ratio_summary(worlds[key].published, worlds[key].our_sum)
                             for key in write.PUBLISHED_WORLDS},
         "oecd": oecd,
@@ -328,7 +334,11 @@ def main(argv: list[str] | None = None) -> int:
     for line in accepted:
         print(f"ACCEPTED (--accept-regression): {line}")
     summary["regression"] = {"warn_pct": regress.REVISION_WARN_PCT, "revision_count": regression.revision_count,
-                             "revisions": regression.revisions, "accepted": accepted}
+                             "revisions": regression.revisions,
+                             "revision_rows": regression.revision_rows, "accepted": accepted}
+    problems = check_rows.validate(summary)
+    if problems:  # a producer bug, never data: nothing written
+        raise ValueError("manifest check rows invalid: " + "; ".join(problems))
     if failures:
         for line in failures:
             print(f"BLOCKING: {line}", file=sys.stderr)

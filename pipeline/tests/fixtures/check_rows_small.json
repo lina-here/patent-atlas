@@ -1,0 +1,36 @@
+{
+  "_fixture": "hand-made",
+  "checks": {
+    "wdi_warnings": ["WDI US 2020 resident: WIPO 1, World Bank 2"],
+    "wdi_warning_rows": [
+      {"office": "US", "year": 2020, "type_key": "resident", "wipo": 1, "world_bank": 2}
+    ],
+    "world": [
+      "world_office 1987: sum of entities 995519 > WIPO total 994900 (known WIPO data quirk)",
+      "pct_world 2023: sum of entities 89 is 89.0% of WIPO total 100 (< 90%)"
+    ],
+    "world_rows": [
+      {"series_id": "world_office", "year": 1987, "entity_sum": 995519, "wipo_total": 994900, "kind": "exceeds_total", "known_quirk": true},
+      {"series_id": "pct_world", "year": 2023, "entity_sum": 89, "wipo_total": 100, "kind": "below_min_ratio", "known_quirk": false}
+    ],
+    "regression": {
+      "warn_pct": 5,
+      "revision_count": 5,
+      "revisions": [
+        "entity BW office_apps resident 2023: 10 -> null (withdrawn)",
+        "entity CH office_apps total 2022: 0 -> 3",
+        "entity AL office_apps nonresident 2023: 1 -> 3 (+200.0%)",
+        "entity CH women_any 2022: 33.5 -> 33 (-1.5%)",
+        "overview world_office 2022: 1000 -> 900 (-10.0%)"
+      ],
+      "revision_rows": [
+        {"scope": "entity", "code": "BW", "series_id": "office_apps", "type_key": "resident", "measure": null, "year": 2023, "old": 10, "new": null, "change_pct": null, "withdrawn": true},
+        {"scope": "entity", "code": "CH", "series_id": "office_apps", "type_key": "total", "measure": null, "year": 2022, "old": 0, "new": 3, "change_pct": null, "withdrawn": false},
+        {"scope": "entity", "code": "AL", "series_id": "office_apps", "type_key": "nonresident", "measure": null, "year": 2023, "old": 1, "new": 3, "change_pct": 200.0, "withdrawn": false},
+        {"scope": "entity", "code": "CH", "series_id": null, "type_key": null, "measure": "women_any", "year": 2022, "old": 33.5, "new": 33, "change_pct": -1.5, "withdrawn": false},
+        {"scope": "overview", "code": "world_office", "series_id": "office_apps", "type_key": null, "measure": null, "year": 2022, "old": 1000, "new": 900, "change_pct": -10.0, "withdrawn": false}
+      ],
+      "accepted": []
+    }
+  }
+}

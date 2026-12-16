@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline import releases
+from pipeline import check_rows, releases
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from repo_guard import RAW_KEYS  # noqa: E402
@@ -324,6 +324,11 @@ def test_overview_view_blocks():
         if None not in months and overview["pct_world"].get(year) is not None:
             assert sum(months) == overview["pct_world"][year], year
     assert overview["pct_monthly_source"]["entity"] == "ZZ"
+
+
+def test_manifest_check_rows_valid_when_present():
+    """checks.world_rows, wdi_warning_rows, regression.revision_rows: absent until the next monthly refresh writes them."""
+    assert check_rows.validate(load(DATA / "manifest.json")["checks"]) == []
 
 
 def test_manifest_run_metadata():

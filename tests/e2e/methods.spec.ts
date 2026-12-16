@@ -822,3 +822,103 @@ test("methods.html#smes opens its box; the section names its sources and scope",
   // no figures or dates: the section reads no data file
   await expect(section).not.toContainText(JSON.parse(readFileSync("site/sme/policies.json", "utf8")).checked_on);
 });
+
+// --- check results as tables (hand-made rows: pipeline/tests/fixtures/check_rows_small.json) -----------------------------
+const checkRows = readJson("pipeline/tests/fixtures/check_rows_small.json").checks;
+const SNAKE_CASE = /[a-z]+_[a-z_]+/;
+
+test("check rows present: world, WDI and revision tables with plain names, no pipeline strings", async ({ page }) => {
+  const errors = trackErrors(page);
+  const names = Object.fromEntries(readJson("site/data/entities.json").map((entity: { code: string; label: string }) => [entity.code, entity.label]));
+  await patchData(page, ({ manifest: m }) => {
+    m.checks.world = checkRows.world;
+    m.checks.world_rows = checkRows.world_rows;
+    m.checks.wdi = "warn";
+    m.checks.wdi_warnings = checkRows.wdi_warnings;
+    m.checks.wdi_warning_reason = "World Bank data older than the WIPO release: mismatches are warnings";
+    m.checks.wdi_warning_rows = checkRows.wdi_warning_rows;
+    m.checks.regression = { ...checkRows.regression };
+  });
+  await page.goto("/methods.html");
+  const world = page.locator("#world-totals table.check-table");
+  await expect(world.locator("caption")).toContainText("differs from WIPO's world total");
+  await expect(world.locator("tbody tr")).toHaveCount(2);
+  const quirk = world.locator("tbody tr").nth(0);
+  await expect(quirk).toContainText("Patent applications worldwide");
+  await expect(quirk).toContainText("1987");
+  await expect(quirk).toContainText("995,519");
+  await expect(quirk).toContainText("994,900");
+  await expect(quirk).toContainText("100.06%");
+  await expect(quirk).toContainText("known WIPO data quirk");
+  await expect(world.locator("tbody tr").nth(1)).toContainText("PCT applications worldwide");
+  await expect(world.locator("tbody tr").nth(1)).toContainText("89.00%");
+
+  const wdi = page.locator("#cross-checks table.check-table").filter({ hasText: "World Bank" }).first();
+  await expect(wdi.locator("caption")).toContainText("differ between WIPO and the World Bank");
+  const wdiRow = wdi.locator("tbody tr");
+  await expect(wdiRow).toHaveCount(1);
+  await expect(wdiRow).toContainText(names.US);
+  await expect(wdiRow).toContainText("Resident");
+  await expect(wdiRow.locator("td").nth(5)).toHaveText("+1");
+
+  const revisions = page.locator("#check-regression").locator("xpath=following::table[contains(@class,'check-table')][1]");
+  await expect(revisions.locator("caption")).toContainText("Past years revised by WIPO");
+  const rows = revisions.locator("tbody tr");
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText(names.BW);
+  await expect(rows.nth(0)).toContainText("Resident");
+  await expect(rows.nth(0).locator("td").nth(6)).toHaveText("Withdrawn");
+  await expect(rows.nth(1).locator("td").nth(6)).toHaveText("From zero");
+  await expect(rows.nth(2)).toContainText("Non-resident");
+  await expect(rows.nth(2).locator("td").nth(6)).toHaveText("+200.0%");
+  await expect(rows.nth(3)).toContainText("PCT applications with at least one woman inventor");
+  await expect(rows.nth(3).locator("td").nth(4)).toHaveText("33.5%"); // women_any is a share: % and fixed decimals
+  await expect(rows.nth(3).locator("td").nth(5)).toHaveText("33.0%");
+  await expect(rows.nth(3).locator("td").nth(6)).toHaveText("-1.5%");
+  await expect(rows.nth(2).locator("td").nth(4)).toHaveText("1");
+  await expect(rows.nth(2).locator("td").nth(5)).toHaveText("3");
+  await expect(rows.nth(4)).toContainText("Patent applications worldwide");
+  await expect(rows.nth(4).locator("td").nth(6)).toHaveText("-10.0%");
+  for (const table of [world, wdi, revisions]) {
+    const text = await table.innerText();
+    expect(text).not.toContain("->");
+    expect(text).not.toMatch(SNAKE_CASE);
+  }
+  await expect(page.locator("#world-totals .check-lines")).toHaveCount(0);
+  await expect(page.locator("#cross-checks .check-lines code", { hasText: "(known WIPO data quirk)" })).toHaveCount(0);
+  await expect(page.locator("#cross-checks .wdi-warning-reason")).toContainText("older than the WIPO release");
+  expect(errors).toEqual([]);
+});
+
+test("check rows present but empty: no revisions table, world says none", async ({ page }) => {
+  await patchData(page, ({ manifest: m }) => {
+    m.checks.world = [];
+    m.checks.world_rows = [];
+    m.checks.regression = { warn_pct: 5, revision_count: 0, revisions: [], revision_rows: [], accepted: [] };
+  });
+  await page.goto("/methods.html");
+  await expect(page.locator("#world-totals table.check-table")).toHaveCount(0);
+  await expect(page.locator("#world-totals")).toContainText("None in this release.");
+  await expect(page.locator("#cross-checks table.check-table")).toHaveCount(0);
+});
+
+test("check rows absent (manifest before they existed): the line lists as before", async ({ page }) => {
+  const errors = trackErrors(page);
+  await patchData(page, ({ manifest: m }) => {
+    delete m.checks.world_rows;
+    delete m.checks.wdi_warning_rows;
+    m.checks.world = checkRows.world;
+    m.checks.wdi = "warn";
+    m.checks.wdi_warnings = checkRows.wdi_warnings;
+    m.checks.wdi_warning_reason = "World Bank data older than the WIPO release: mismatches are warnings";
+    m.checks.regression = { warn_pct: 5, revision_count: 5, revisions: checkRows.regression.revisions, accepted: [] };
+  });
+  await page.goto("/methods.html");
+  await expect(page.locator("#world-totals table.check-table")).toHaveCount(0);
+  await expect(page.locator("#cross-checks table.check-table")).toHaveCount(0);
+  await expect(page.locator("#world-totals .check-lines li")).toHaveCount(2);
+  await expect(page.locator("#world-totals .check-lines")).toContainText("world_office 1987: sum of entities 995519 > WIPO total 994900 (known WIPO data quirk)");
+  await expect(page.locator("#cross-checks")).toContainText("WDI US 2020 resident: WIPO 1, World Bank 2");
+  await expect(page.locator("#cross-checks")).toContainText("entity BW office_apps resident 2023: 10 -> null (withdrawn)");
+  expect(errors).toEqual([]);
+});

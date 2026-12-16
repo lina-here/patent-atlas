@@ -231,3 +231,48 @@ def test_gender_not_compared_before_its_first_committed_last_year(tmp_path):
     commit(tmp_path, with_gender(outputs_with([swiss()]), {2023: 30.0, 2024: 31.0}))
     new = with_gender(outputs_with([swiss()], last_year=GENDER_LAST), {2023: None, 2024: 31.0})
     assert regress.compare(new, tmp_path) == Regression([], [], 0)
+
+
+def test_revision_rows_entity_series_and_withdrawn(tmp_path):
+    commit(tmp_path, outputs_with([swiss(y2022=0, y2023=900), entity("DE", "Germany", {2022: 100, 2024: 1})]))
+    new = outputs_with([swiss(y2022=3, y2023=None), entity("DE", "Germany", {2022: 300, 2024: 1})])
+    result = regress.compare(new, tmp_path)
+    base = {"scope": "entity", "series_id": "origin_apps", "type_key": "total", "measure": None}
+    assert result.revision_rows == [
+        {**base, "code": "CH", "year": 2023, "old": 900, "new": None, "change_pct": None, "withdrawn": True},
+        {**base, "code": "CH", "year": 2022, "old": 0, "new": 3, "change_pct": None, "withdrawn": False},
+        {**base, "code": "DE", "year": 2022, "old": 100, "new": 300, "change_pct": 200.0, "withdrawn": False}]
+    assert len(result.revision_rows) == len(result.revisions)
+
+
+def test_revision_rows_overview_world_and_cap(tmp_path):
+    commit(tmp_path, outputs_with([swiss()], world_office={"2022": 1000, "2023": 1000, "2024": 1}))
+    new = outputs_with([swiss()], world_office={"2022": 900, "2023": 1000, "2024": 1})
+    assert regress.compare(new, tmp_path).revision_rows == [
+        {"scope": "overview", "code": "world_office", "series_id": "office_apps", "type_key": None, "measure": None,
+         "year": 2022, "old": 1000, "new": 900, "change_pct": -10.0, "withdrawn": False}]
+    years = range(1990, 2015)
+    commit(tmp_path, outputs_with([entity("CH", "Switzerland", {**{year: 1000 for year in years}, 2024: 1})]))
+    revised = {year: 1100 + 10 * index for index, year in enumerate(years)}
+    result = regress.compare(outputs_with([entity("CH", "Switzerland", {**revised, 2024: 1})]), tmp_path)
+    assert len(result.revision_rows) == regress.REVISION_LIST_MAX and result.revision_count == 25
+    assert [row["year"] for row in result.revision_rows] == [2014 - index for index in range(20)]
+
+
+def test_revision_rows_gender_entity_and_world(tmp_path):
+    def gender(share, world_share):
+        return {"entity": {"gender": {"women_any": {"value": {"2022": share, "2023": 1}}}},
+                "overview": {"women_any": {"2022": world_share, "2023": 1}}}
+    old, new = gender(20, 10), gender(30, 5)
+    def build(parts, last):
+        outputs = outputs_with([{**swiss(), "gender": parts["entity"]["gender"]}],
+                               last_year={**LAST, "women_any": last})
+        outputs[write.OVERVIEW]["gender"] = {"world": parts["overview"]}
+        return outputs
+    commit(tmp_path, build(old, 2023))
+    rows = regress.compare(build(new, 2023), tmp_path).revision_rows
+    assert {"scope": "entity", "code": "CH", "series_id": None, "type_key": None, "measure": "women_any",
+            "year": 2022, "old": 20, "new": 30, "change_pct": 50.0, "withdrawn": False} in rows
+    assert {"scope": "overview", "code": "world", "series_id": None, "type_key": None, "measure": "women_any",
+            "year": 2022, "old": 10, "new": 5, "change_pct": -50.0, "withdrawn": False} in rows
+    assert len(rows) == 2
