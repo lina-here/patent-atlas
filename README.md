@@ -1,4 +1,4 @@
-# Patent Atlas
+# Patent Snapshot
 
 Patent and PCT statistics from the WIPO Statistics Database, with our own analysis: growth, world shares, ranks and
 comparisons between countries and offices. Every figure shows its source, WIPO release and retrieval date, and has
@@ -10,7 +10,7 @@ site's methods page and `docs/research/`.
 
 - Quickest: `./preview` rebuilds the site and restarts it at http://localhost:8124 (runs in the background; refresh
   the page afterwards).
-- In VS Code: Terminal > Run Task... > **Preview Patent Atlas**. The site opens in your browser.
+- In VS Code: Terminal > Run Task... > **Preview Patent Snapshot**. The site opens in your browser.
 - Or in a terminal, from this folder: `python3 -m http.server 8123 -b 127.0.0.1 -d site`, then open http://localhost:8123.
 
 Change the look with `?theme=` in the address: `atlas` (default), `paper` (print), `wallboard` (office screen),
@@ -50,11 +50,11 @@ the PCT Applicant's Guide and the PCT Schedule of Fees. The facts come from `sit
 
 Every chart has an **Embed** button. Click it, pick a theme, click **Copy code**, and paste the text into the page
 where the chart should appear (most website editors have an "HTML" or "embed" block for this). The chart shows its
-source line and a link back to Patent Atlas; the source line cannot be removed. The pasted text looks like this:
+source line and a link back to Patent Snapshot; the source line cannot be removed. The pasted text looks like this:
 
 ```html
 <iframe src="<baseUrl>embed.html?chart=origin-apps&country=CH&theme=<embedTheme>"
-        title="<chart title> – Patent Atlas" width="100%" height="<embedHeight>" loading="lazy"></iframe>
+        title="<chart title> – Patent Snapshot" width="100%" height="<embedHeight>" loading="lazy"></iframe>
 ```
 
 - `<baseUrl>` is `baseUrl` in `site/config.json`: the site's address, folder included (for a GitHub Pages project

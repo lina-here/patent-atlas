@@ -210,7 +210,7 @@ function tilesCard(file: EntityFile, overview: Overview, series: SeriesId[]): Ca
     const content: CardContent = {
       title: `Key figures: ${file.label}`,
       note: `${file.kind === "historical" ? "Last year reported for each series" : "Latest complete year of each series"}; ` +
-        `${file.kind === "country" ? "growth, ranks and shares" : "growth and shares"} computed by Patent Atlas (see methods). ` +
+        `${file.kind === "country" ? "growth, ranks and shares" : "growth and shares"} computed by Patent Snapshot (see methods). ` +
         "– = no data reported." + (groups.some((group) => group.series === "pct_origin") ? ` ${PCT_LATE_FILINGS}` : ""),
       // a former entity's origin tiles can show a year before origin_abroad_from
       ...(groups.some((group) => group.series === "origin_apps" && group.year < overview.method.origin_abroad_from)

@@ -25,7 +25,7 @@ function versionSuffix(m: Manifest): string {
 }
 
 export function sourceLine(src: SourceBlock, m: Manifest): string {
-  return `Source: ${src.name} (release ${releaseLabel(m.releases[src.tab])}, retrieved ${m.retrieved}${versionSuffix(m)}); analysis: Patent Atlas`;
+  return `Source: ${src.name} (release ${releaseLabel(m.releases[src.tab])}, retrieved ${m.retrieved}${versionSuffix(m)}); analysis: Patent Snapshot`;
 }
 
 /** "Source: WIPO, PCT Contracting States. 159 States on 2026-10-01 (retrieved ..., data version ...); analysis: Patent
@@ -33,7 +33,7 @@ export function sourceLine(src: SourceBlock, m: Manifest): string {
  * link must not navigate away. */
 export function listSourceLine(src: ListSource, m: Manifest, newTab = false): Child[] {
   return ["Source: ", h("a", { href: src.url, rel: "noopener", ...(newTab ? { target: "_blank" } : {}) }, src.name),
-    `. ${src.status} (retrieved ${src.retrieved}${versionSuffix(m)}); analysis: Patent Atlas`];
+    `. ${src.status} (retrieved ${src.retrieved}${versionSuffix(m)}); analysis: Patent Snapshot`];
 }
 
 /** APA-like plain text, naming the data version when the manifest has one. Year = retrieval year (the data snapshot the chart shows). Several sources (a card

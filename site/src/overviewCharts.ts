@@ -1,4 +1,4 @@
-// Patent Atlas overview charts: rank race, continent share, size vs growth, PCT monthly heat strip. Split from charts.ts;
+// Patent Snapshot overview charts: rank race, continent share, size vs growth, PCT monthly heat strip. Split from charts.ts;
 // theme reading and layout helpers are shared from there. Every visual value comes from the theme (see charts.ts).
 import { areaY, axisX, axisY, cell, dot, gridY, line, plot, pointer, rect, ruleY, scale, text, tip } from "@observablehq/plot";
 import { formatCount } from "./dom";
