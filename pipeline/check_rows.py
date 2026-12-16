@@ -33,7 +33,8 @@ def _fits(value: object, kind: str) -> bool:
             "num": isinstance(value, (int, float))}[kind]
 
 
-def _validate_rows(where: str, rows: object, keys: tuple[str, ...], types: dict[str, str]) -> list[str]:
+def _validate_rows(where: str, rows: object, keys: tuple[str, ...], types: dict[str, str],
+                   choices: dict[str, tuple[str, ...]] | None = None) -> list[str]:
     if not isinstance(rows, list):
         return [f"{where}: not a list"]
     problems = []
@@ -43,6 +44,9 @@ def _validate_rows(where: str, rows: object, keys: tuple[str, ...], types: dict[
             continue
         problems += [f"{where}[{index}].{key}: expected {types[key]}, got {row[key]!r}"
                      for key in keys if not _fits(row[key], types[key])]
+        for key, allowed in (choices or {}).items():
+            if row[key] not in allowed:
+                problems.append(f"{where}[{index}].{key}: {row[key]!r}")
     return problems
 
 
@@ -50,17 +54,15 @@ def validate(checks: dict) -> list[str]:
     """Problem lines for the row lists present in a manifest `checks` block (absent lists are fine)."""
     problems = []
     if "world_rows" in checks:
-        problems += _validate_rows("checks.world_rows", checks["world_rows"], WORLD_KEYS, WORLD_TYPES)
-        problems += [f"checks.world_rows[{index}].kind: {row['kind']!r}" for index, row in enumerate(checks["world_rows"])
-                     if isinstance(row, dict) and row.get("kind") not in WORLD_KINDS]
+        problems += _validate_rows("checks.world_rows", checks["world_rows"], WORLD_KEYS, WORLD_TYPES,
+                                   {"kind": WORLD_KINDS})
     if "wdi_warning_rows" in checks:
         problems += _validate_rows("checks.wdi_warning_rows", checks["wdi_warning_rows"], WDI_KEYS, WDI_TYPES)
     regression = checks.get("regression")
     if isinstance(regression, dict) and "revision_rows" in regression:
         rows = regression["revision_rows"]
-        problems += _validate_rows("checks.regression.revision_rows", rows, REVISION_KEYS, REVISION_TYPES)
-        problems += [f"checks.regression.revision_rows[{index}].scope: {row['scope']!r}"
-                     for index, row in enumerate(rows) if isinstance(row, dict) and row.get("scope") not in REVISION_SCOPES]
+        problems += _validate_rows("checks.regression.revision_rows", rows, REVISION_KEYS, REVISION_TYPES,
+                                   {"scope": REVISION_SCOPES})
         if isinstance(regression.get("revisions"), list) and isinstance(rows, list) \
                 and len(rows) != len(regression["revisions"]):
             problems.append("checks.regression.revision_rows: not as long as revisions")

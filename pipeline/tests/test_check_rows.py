@@ -44,3 +44,15 @@ def test_row_lists_must_match_their_string_lists():
     broken["regression"]["revision_rows"].pop()
     problems = check_rows.validate(broken)
     assert len(problems) == 3 and all("not as long as" in line for line in problems)
+
+
+def test_malformed_row_lists_and_missing_enum_keys_report_problems():
+    problems = check_rows.validate({"world_rows": None, "regression": {"revision_rows": None}})
+    assert problems == ["checks.world_rows: not a list", "checks.regression.revision_rows: not a list"]
+
+    broken = checks()
+    del broken["world_rows"][0]["kind"]
+    del broken["regression"]["revision_rows"][0]["scope"]
+    problems = check_rows.validate(broken)
+    assert any("world_rows[0]: keys" in line for line in problems)
+    assert any("revision_rows[0]: keys" in line for line in problems)
