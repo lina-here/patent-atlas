@@ -106,6 +106,15 @@ export function dataTable(table: ChartTable, label: string, caption?: string): H
   );
 }
 
+/** A card whose open figures table is wider than the card takes the grid's full row while it is open, so no
+ * column is cut off; closing the panel gives the column back. */
+function widenForFigures(card: HTMLElement | null): void {
+  if (!card) return;
+  card.classList.remove("chart-card--figures-wide");
+  const tables = [...card.querySelectorAll<HTMLElement>(".chart-figures:not([hidden]) .table-scroll")];
+  if (tables.some((box) => box.scrollWidth > box.clientWidth + 1)) card.classList.add("chart-card--figures-wide");
+}
+
 function figuresTable(spec: ChartSpec): HTMLElement[] {
   return [dataTable(spec.table, spec.title),
     ...(spec.moreTables ?? []).map((more) => dataTable(more.table, `${spec.title}: ${more.caption}`, more.caption))];
@@ -196,6 +205,7 @@ function tools(spec: ChartSpec, ctx: CardContext): HTMLElement {
         buttons[other].setAttribute("aria-expanded", String(open));
         buttons[other].textContent = open ? entry.hide : entry.show;
       });
+      widenForFigures(button.closest<HTMLElement>(".chart-card"));
     });
   });
   return h("div", { class: "chart-tools" },

@@ -175,12 +175,16 @@ def _derived(series: SeriesData, code: str, world: World, denominator: dict[int,
     }
 
 
+# Display names that replace WIPO's label (owner decision 2026-12-28: OAPI under its official French name).
+LABEL_OVERRIDES = {"OA": "Organisation Africaine de la Propriété Intellectuelle"}
+
+
 def _labels(data: dict[str, SeriesData]) -> dict[str, str]:
     labels: dict[str, str] = {}
     for series in SERIES:  # first series listing a code names it
         for code, label in data[series.id].labels.items():
             labels.setdefault(code, label)
-    return labels
+    return {code: LABEL_OVERRIDES.get(code, label) for code, label in labels.items()}
 
 
 def _top_origins(origin: SeriesData, world: World, denominator: dict[int, int | None],
