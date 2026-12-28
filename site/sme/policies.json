@@ -385,7 +385,8 @@
     {
       "id": "epo_applicant_category",
       "year": 2025,
-      "scope": "Large representative sample of applications filed with the EPO in 2025 by applicants located in European Patent Organisation member states. SMEs follow the European Commission definition (2003/361/EC): independent companies with fewer than 250 staff and turnover below EUR 50 million and/or balance sheet below EUR 43 million. Universities and public research organisations include affiliated technology transfer offices.",
+      "scope": "Large representative sample of applications filed with the EPO in 2025 by applicants located in European Patent Organisation member states.",
+      "definition": "SMEs follow the European Commission definition (2003/361/EC): independent companies with fewer than 250 staff and turnover below EUR 50 million and/or balance sheet below EUR 43 million. Universities and public research organisations include affiliated technology transfer offices.",
       "rows": [
         {
           "label": "Large companies",

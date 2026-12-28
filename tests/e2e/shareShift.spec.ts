@@ -135,8 +135,8 @@ test("share-shift: China is marked † and the world break note and the denomina
   await expect(card.locator('svg g[aria-label="y-axis tick label"] text', { hasText: "†" })).toHaveText(`${entry.label} †`);
   await expect(card.locator('svg g[aria-label="y-axis tick label"] text', { hasText: "†" })).toHaveCount(shift.rows.filter((row: Row) => row.breaks.length > 0 && row.change_pp !== null).length);
   await openNotes(card);
-  await expect(card.locator(".chart-footnote", { hasText: "† series break inside the period" })).toBeVisible();
-  await expect(card.locator(".chart-footnote", { hasText: /^Includes .*Series break \d{4}/ })).toHaveText(includesBreakNote(entry));
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "† series break inside the period" })).toBeVisible();
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: /^Includes .*Series break \d{4}/ })).toHaveText(includesBreakNote(entry));
   await expect(card.locator(".chart-note")).toContainText(`${overview.share_denominator.origin_apps}`);
   await expect(card.locator(".chart-note")).toContainText(`${entry.label}'s series break in ${entry.year}`);
 });
@@ -145,7 +145,7 @@ test("share-shift: a window with no world break carries no break or denominator 
   await routeSeriesBreaks(page, null);
   const card = await openCard(page);
   await openNotes(card);
-  await expect(card.locator(".chart-footnote", { hasText: /^Includes .*Series break \d{4}/ })).toHaveCount(0);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: /^Includes .*Series break \d{4}/ })).toHaveCount(0);
   await expect(card.locator(".chart-note")).not.toContainText("series break");
 });
 
@@ -154,7 +154,7 @@ test("share-shift: a break in the origin series only keeps its footnote but no d
   await routeSeriesBreaks(page, [entry]);
   const card = await openCard(page);
   await openNotes(card);
-  await expect(card.locator(".chart-footnote", { hasText: /^Includes .*Series break \d{4}/ })).toHaveText(includesBreakNote(entry));
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: /^Includes .*Series break \d{4}/ })).toHaveText(includesBreakNote(entry));
   await expect(card.locator(".chart-note")).not.toContainText("series break");
 });
 
@@ -171,7 +171,7 @@ test("share-shift: an origin with no share in the base year is listed under the 
   await openNotes(card);
   // DE (set blank here) plus any origin WIPO itself leaves blank in the base year, in row order
   const notPlotted = shift.rows.filter((row: Row) => row.code === "DE" || row.share_base === null).map((row: Row) => row.label);
-  await expect(card.locator(".chart-footnote", { hasText: "Not plotted" })).toHaveText(`Not plotted, no data ${shift.base_year}: ${notPlotted.join(", ")}.`);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "Not plotted" })).toHaveText(`Not plotted, no data ${shift.base_year}: ${notPlotted.join(", ")}.`);
   await card.getByRole("button", { name: "Show figures", exact: true }).click();
   await expect(card.locator("tbody tr")).toHaveCount(shift.rows.length);
 });

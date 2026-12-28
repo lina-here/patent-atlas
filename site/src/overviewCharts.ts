@@ -2,14 +2,12 @@
 // theme reading and layout helpers are shared from there. Every visual value comes from the theme (see charts.ts).
 import { areaY, axisX, axisY, cell, dot, gridY, line, plot, pointer, rect, ruleY, scale, text, tip } from "@observablehq/plot";
 import { formatCount } from "./dom";
+import { svg } from "./svg";
 import {
   FALLBACK_WIDTH, axisFormat, cssLength, fitHeight, readTheme, textWidth, widest, type ChartTheme,
 } from "./charts";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
-/** Pattern ids for "no data" fills (colour is never the only cue), after the card's id prefix: each chart's marks reference
- * the pattern in its own SVG, so a chart shown twice on a page (overview family, dashboard carousel) never borrows another's
- * (a pattern in a hidden or removed slide does not paint). */
+/** Pattern ids for "no data" fills (colour is never the only cue): each chart's marks reference the pattern in its own SVG. */
 export const SHARE_HATCH_ID = "continent-share-hatch";
 export const HEAT_HATCH_ID = "pct-monthly-hatch";
 /** Fallback hatch spacing (px) when the theme sets no `--map-hatch-gap`. */
@@ -63,15 +61,10 @@ function placeRunLabels<T extends { label: string; year: number; rank: number }>
 /** The "no data" hatch pattern, drawn from the map's classes and tokens (`--map-hatch*`). */
 export function hatchDefs(id: string): SVGDefsElement {
   const gap = cssLength("--map-hatch-gap", UNTHEMED_HATCH_GAP);
-  const make = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] => {
-    const element = document.createElementNS(SVG_NS, tag);
-    for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value));
-    return element;
-  };
-  const pattern = make("pattern", { id, patternUnits: "userSpaceOnUse", width: gap, height: gap, patternTransform: `rotate(${HATCH_ANGLE})` });
-  pattern.append(make("rect", { class: "map-hatch-bg", width: gap, height: gap }),
-    make("line", { class: "map-hatch-line", x1: 0, y1: 0, x2: 0, y2: gap }));
-  const defs = make("defs", {});
+  const pattern = svg("pattern", { id, patternUnits: "userSpaceOnUse", width: gap, height: gap, patternTransform: `rotate(${HATCH_ANGLE})` });
+  pattern.append(svg("rect", { class: "map-hatch-bg", width: gap, height: gap }),
+    svg("line", { class: "map-hatch-line", x1: 0, y1: 0, x2: 0, y2: gap }));
+  const defs = svg("defs", {});
   defs.append(pattern);
   return defs;
 }
@@ -112,10 +105,12 @@ function legendMarks(items: LegendItem[], theme: ChartTheme, width: number, marg
 
 export type RankRaceRow = { label: string; ranks: Record<string, number | null> };
 
-/** One line per origin, rank (1 at the top) by year; only ranks within `top` are drawn (a rank below leaves a gap). The
- * start of a line at the first year and the end of every contiguous run (a run is a stretch of consecutive years inside
- * `top`) carry the origin's name, so each line is named without its colour; the lines cycle through the chart colours. */
-export function rankRaceChart(rows: RankRaceRow[], opts: { top: number; years: number[]; width?: number; height?: number }): SVGElement {
+/** One line per origin, rank (1 at the top) by year; only ranks within `top` are drawn (a rank below leaves a gap). A
+ * line's start at the first year, its end at the last year and, with `runLabels`, the end of every earlier run (a run is a
+ * stretch of consecutive years inside `top`) carry the origin's name, so lines are named without their colour (without
+ * `runLabels` the card lists the exits); the lines cycle through the chart colours. */
+export function rankRaceChart(rows: RankRaceRow[],
+  opts: { top: number; years: number[]; width?: number; height?: number; runLabels?: boolean }): SVGElement {
   const theme = readTheme();
   const width = opts.width ?? FALLBACK_WIDTH;
   const gap = theme.fontSize * 0.6;
@@ -134,7 +129,8 @@ export function rankRaceChart(rows: RankRaceRow[], opts: { top: number; years: n
   const drawnKeys = new Set(drawn.map((entry) => `${entry.label}|${entry.year}`));
   const yearAfter = new Map(opts.years.map((year, index) => [year, opts.years[index + 1]]));
   // a one-point run at the first year is named by its start label already
-  const runEnds = drawn.filter((entry) => entry.year > first && entry.year < last && !drawnKeys.has(`${entry.label}|${yearAfter.get(entry.year)}`));
+  const runEnds = opts.runLabels === false ? []
+    : drawn.filter((entry) => entry.year > first && entry.year < last && !drawnKeys.has(`${entry.label}|${yearAfter.get(entry.year)}`));
   const cap = width * RANK_LABEL_SHARE;
   const sideWidth = (list: Entry[]): number => Math.min(widest(list.map((entry) => entry.label), theme), cap);
   const startWidth = sideWidth(starts);
@@ -209,9 +205,9 @@ export type ShareLayer = { key: string; label: string; hatched?: boolean; shares
  * the areas are drawn in separate segments (one per run of kept years), never bridged across it. A `hatched` layer is
  * hatched, not coloured; every layer is also named in text at the right edge of its band. */
 export function shareAreaChart(layers: ShareLayer[], opts: {
-  years: number[]; width?: number; height?: number; format: (share: number) => string; idPrefix?: string }): SVGElement {
+  years: number[]; width?: number; height?: number; format: (share: number) => string }): SVGElement {
   const theme = readTheme();
-  const hatchId = `${opts.idPrefix ?? ""}${SHARE_HATCH_ID}`;
+  const hatchId = SHARE_HATCH_ID;
   const hatchFill = `url(#${hatchId})`;
   const width = opts.width ?? FALLBACK_WIDTH;
   const gap = theme.fontSize * 0.6;
@@ -391,9 +387,9 @@ export const MONTH_LABELS = Array.from({ length: 12 }, (_, index) => new Date(20
  * own colour scale (`--map-bin-*`); the legend names the lowest and highest value at the ends of the scale. A null month is
  * hatched (never the lowest colour). */
 export function heatStripChart(cells: HeatCell[], opts: {
-  years: number[]; width?: number; height?: number; noDataLabel: string; valueLabel: string; idPrefix?: string }): SVGElement {
+  years: number[]; width?: number; height?: number; noDataLabel: string; valueLabel: string }): SVGElement {
   const theme = readTheme();
-  const hatchId = `${opts.idPrefix ?? ""}${HEAT_HATCH_ID}`;
+  const hatchId = HEAT_HATCH_ID;
   const hatchFill = `url(#${hatchId})`;
   const width = opts.width ?? FALLBACK_WIDTH;
   const gap = theme.fontSize * 0.6;

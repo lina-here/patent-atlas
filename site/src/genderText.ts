@@ -1,6 +1,7 @@
 // Wording and number format of the women-inventor figures: one source for every card that shows them (page, embed, country
 // and region cards). Constants (coverage floor, decimals) and WIPO's method note come from overview `method.gender`;
 // nothing numeric is typed here. Everything is by PUBLICATION year (WIPO's basis).
+import type { ChartNote } from "./chartCard";
 import type { GenderMeasure, GenderNullReason, Overview } from "./data";
 import { fixedHalfAway } from "./format";
 import { nullReasonText } from "./groupText";
@@ -54,6 +55,17 @@ export function genderCaveat(overview: Overview): string[] {
     note ? `WIPO's method note: ${note.citation}, ${note.page}. ${note.url}` : "WIPO's method note: not recorded.",
   ];
 }
+
+/** `genderCaveat` as card notes for a chart outside the women page: the attribution line carries a short warning in view
+ * (the women page explains the method in its own intro). */
+export function genderCaveatNotes(overview: Overview): (string | ChartNote)[] {
+  const [attribution, ...rest] = genderCaveat(overview);
+  return [{ text: attribution, essential: "WIPO assigns gender to inventors. These PCT shares use publication year, and the published " +
+    "review does not specify the denominator." }, ...rest];
+}
+
+/** Short warning in view for a group's share computed from members' WIPO shares. */
+export const REGIONAL_ESTIMATE_ESSENTIAL = "Regional estimates weight WIPO shares by PCT publications.";
 
 /** Decimals of a shown share: overview `method.gender.decimals`. */
 export function genderDecimals(overview: Overview): number {

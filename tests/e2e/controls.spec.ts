@@ -48,13 +48,13 @@ async function rotateUntil(page: Page, expected: URLSearchParams): Promise<void>
   expect(reached(new URL(page.url())), `rotation reached ${expected}`).toBe(true);
 }
 
-test("theme switch lists the themes except the embed theme, current one selected", async ({ page }) => {
+test("theme switch lists the themes except the embed theme by their labels, current one selected", async ({ page }) => {
   const errors = trackErrors(page);
-  await page.goto("/?theme=paper");
+  await page.goto("/?theme=dark");
   const select = page.locator("#theme-switch");
-  const options = await select.locator("option").allTextContents();
-  expect(options).toEqual(config.themes.filter((theme: string) => theme !== config.embedTheme));
-  await expect(select).toHaveValue("paper");
+  await expect(select.locator("option")).toHaveText(config.themes.filter((theme: string) => theme !== config.embedTheme)
+    .map((theme: string) => config.themeLabels[theme] ?? theme));
+  await expect(select).toHaveValue("dark");
   await page.goto("/");
   await expect(select).toHaveValue(config.defaultTheme);
   expect(errors).toEqual([]);
@@ -65,16 +65,27 @@ test("theme switch navigates with the new ?theme= and keeps other params; charts
   await page.goto(`/?country=CH&year=2000`);
   await expect(page.locator(".chart-card svg").first()).toBeVisible();
   expect(await axisLabelFill(page)).toBe(themeColour(config.defaultTheme, "--muted"));
-  await page.locator("#theme-switch").selectOption("paper");
+  await page.locator("#theme-switch").selectOption("dark");
   await page.getByRole("button", { name: "Apply" }).click();
-  await page.waitForURL(/theme=paper/);
+  await page.waitForURL(/theme=dark/);
   expect(search(page).get("country")).toBe("CH");
   expect(search(page).get("year")).toBe("2000");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "paper");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator(".chart-card svg").first()).toBeVisible();
-  expect(await axisLabelFill(page)).toBe(themeColour("paper", "--muted"));
+  expect(await axisLabelFill(page)).toBe(themeColour("dark", "--muted"));
   expect(errors).toEqual([]);
 });
+
+for (const retired of ["paper", "light"]) {
+  test(`an old ?theme=${retired} address opens Light, drops the param and shows no notice`, async ({ page }) => {
+    await page.goto(`/?theme=${retired}&country=CH`);
+    await expect(page.locator(".chart-card svg").first()).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", config.defaultTheme);
+    expect(search(page).has("theme")).toBe(false);
+    expect(search(page).get("country")).toBe("CH");
+    await expect(page.locator("#notices")).not.toContainText("Unknown theme");
+  });
+}
 
 test("header controls exist on methods and about, not on embed", async ({ page }) => {
   for (const url of ["/methods.html", "/about.html"]) {
@@ -88,7 +99,7 @@ test("header controls exist on methods and about, not on embed", async ({ page }
 test("rotation shows the views in turn, wraps round, and keeps theme, rotate and other params", async ({ page }) => {
   const errors = trackErrors(page);
   await page.clock.install();
-  await page.goto(`/?rotate=${minSeconds}&theme=paper&year=2000`);
+  await page.goto(`/?rotate=${minSeconds}&theme=dark&year=2000`);
   await expect(page.locator(".rotation-status")).toContainText(`${minSeconds} s`);
   for (let step = 0; step < views.length + 1; step += 1) {
     const expected = new URLSearchParams(views[step % views.length]);
@@ -96,7 +107,7 @@ test("rotation shows the views in turn, wraps round, and keeps theme, rotate and
     await page.clock.runFor(RUN_MS);
     await page.waitForURL((url) => [...expected].every(([key, value]) => url.searchParams.get(key) === value));
     const now = search(page);
-    expect(now.get("theme")).toBe("paper");
+    expect(now.get("theme")).toBe("dark");
     expect(now.get("rotate")).toBe(String(minSeconds));
     expect(now.get("year")).toBe("2000");
     // only the current view's own keys
@@ -231,19 +242,19 @@ test("rotation replaces the history entry instead of adding one per view", async
 
 test("rotation and theme switch link from the checked params: invalid raw values are not carried along", async ({ page }) => {
   await page.clock.install();
-  await page.goto(`/?rotate=${minSeconds}&year=20x&map=sphere&theme=paper`);
+  await page.goto(`/?rotate=${minSeconds}&year=20x&map=sphere&theme=dark`);
   await expect(page.locator("#notices")).toContainText("Unknown year: 20x");
   await page.clock.runFor(RUN_MS);
   await page.waitForURL(/chart=/);
   expect(search(page).get("year")).toBeNull();
   expect(search(page).get("map")).toBeNull();
-  expect(search(page).get("theme")).toBe("paper");
+  expect(search(page).get("theme")).toBe("dark");
   await expect(page.locator("#notices")).toBeHidden();
 
   await page.goto("/?year=20x&theme=neon&country=CH");
-  await page.locator("#theme-switch").selectOption("paper");
+  await page.locator("#theme-switch").selectOption("dark");
   await page.getByRole("button", { name: "Apply" }).click();
-  await page.waitForURL(/theme=paper/);
+  await page.waitForURL(/theme=dark/);
   expect(search(page).get("year")).toBeNull();
   expect(search(page).get("country")).toBe("CH");
   await expect(page.locator("#notices")).toBeHidden();
@@ -326,7 +337,7 @@ test("theme switch is committed by Apply, never by arrow keys: keyboard reaches 
 });
 
 test("switching to the default theme leaves ?theme= out", async ({ page }) => {
-  await page.goto("/?theme=paper&country=CH");
+  await page.goto("/?theme=dark&country=CH");
   await page.locator("#theme-switch").selectOption(config.defaultTheme);
   await page.getByRole("button", { name: "Apply" }).click();
   await page.waitForURL((url) => !url.searchParams.has("theme") && url.searchParams.get("country") === "CH");
@@ -336,22 +347,22 @@ test("current theme = embed theme: still offered and selected", async ({ page })
   await page.goto(`/?theme=${config.embedTheme}`);
   const select = page.locator("#theme-switch");
   await expect(select).toHaveValue(config.embedTheme);
-  expect(await select.locator("option").allTextContents()).toContain(config.embedTheme);
+  expect(await select.locator("option").allTextContents()).toContain(config.themeLabels[config.embedTheme] ?? config.embedTheme);
 });
 
 test("navigation links carry only the theme; the picker's carry the theme and their target", async ({ page }) => {
-  await page.goto("/?region=154&map=continent&rotate=30&year=2000&theme=paper");
+  await page.goto("/?region=154&map=continent&rotate=30&year=2000&theme=dark");
   await expect(page.locator(".site-nav a").first()).toBeVisible(); // evaluateAll does not wait: the header is drawn by script
   const hrefs = await page.locator(".brand, .site-nav a, .footer-links a").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
   expect(hrefs.length).toBeGreaterThanOrEqual(5);
-  // the "Data versions", "Conference wallboard" and "Dashboard" links name their page by `view`; no figure state travels with any link
+  // the nav's view links and "Conference wallboard" name their page by `view`; no figure state travels with any link
   for (const href of hrefs) {
     const keys = [...new URL(href, "http://x/").searchParams.keys()];
-    expect(keys, href).toEqual(/view=(releases|wallboard|dashboard|smes)/.test(href) ? ["theme", "view"] : ["theme"]);
+    expect(keys, href).toEqual(/view=(wallboard|smes|profiles|women-inventors)/.test(href) ? ["theme", "view"] : ["theme"]);
   }
   await page.locator(".picker input").fill("Switzerland");
   const picked = await page.locator(".picker-option").first().getAttribute("data-href");
-  expect(Object.fromEntries(new URL(picked ?? "", "http://x/").searchParams)).toEqual({ theme: "paper", country: "CH" });
+  expect(Object.fromEntries(new URL(picked ?? "", "http://x/").searchParams)).toEqual({ theme: "dark", country: "CH" });
 });
 
 test("rotate on methods and about: ignored with a notice, nothing rotates, theme switch drops it", async ({ page }) => {
@@ -363,9 +374,9 @@ test("rotate on methods and about: ignored with a notice, nothing rotates, theme
     await page.clock.runFor(RUN_MS * 2);
     expect(new URL(page.url()).pathname).toBe(url);
   }
-  await page.locator("#theme-switch").selectOption("paper");
+  await page.locator("#theme-switch").selectOption("dark");
   await page.getByRole("button", { name: "Apply" }).click();
-  await page.waitForURL(/theme=paper/);
+  await page.waitForURL(/theme=dark/);
   expect(search(page).has("rotate")).toBe(false);
 });
 
@@ -521,10 +532,10 @@ test("page links take the checked theme: an unknown or default one is not passed
   await expect(page.locator(".cite-example")).not.toContainText("theme=");
   // positive: a checked non-default theme is passed on by every internal page link
   for (const url of ["/", "/about.html"]) {
-    await page.goto(`${url}?theme=paper`);
+    await page.goto(`${url}?theme=dark`);
     const links = await page.locator(".brand, .site-nav a, .footer-links a").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href") ?? ""));
     expect(links.length).toBeGreaterThanOrEqual(5);
-    for (const href of links) expect(new URL(href, "http://x/").searchParams.get("theme"), `${url} ${href}`).toBe("paper");
+    for (const href of links) expect(new URL(href, "http://x/").searchParams.get("theme"), `${url} ${href}`).toBe("dark");
   }
 });
 

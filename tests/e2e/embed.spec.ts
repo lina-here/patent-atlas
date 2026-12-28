@@ -1,7 +1,8 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, type Locator, type Page } from "./fixtures";
 import { readFileSync } from "node:fs";
 import { RESIZE_SETTLE_MS } from "./siteConstants";
 import { FONT_VARIANTS, expectWideFonts, useWideFonts } from "./wideFonts";
+import { fixedHalfAway } from "../../site/src/format";
 
 // Embed page: one compact chart card for an iframe. Expected text is read from the data files and config.
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -40,6 +41,7 @@ test("world chart in the embed theme: one svg, source line, cite link, disclaime
   await expect(page.locator(".source-line")).toContainText("analysis: Patent Snapshot");
   await expect(page.locator("button")).toHaveCount(0);
   await expect(page.locator("footer")).toContainText(DISCLAIMER);
+  await expect(page.locator("footer")).toContainText(`${config.siteName} is independent and not affiliated with or endorsed by WIPO.`);
   await expect(page.locator("header.site-header")).toHaveCount(0);
   const link = page.locator(".chart-link a");
   await expect(link).toHaveAttribute("href", /chart=world-trend/);
@@ -119,11 +121,11 @@ test("key-figure tiles and an office chart can be embedded", async ({ page }) =>
 
 test("unknown chart: message and a link to the site, theme kept, no svg", async ({ page }) => {
   const errors = trackErrors(page);
-  await page.goto("/embed.html?chart=nope&theme=paper");
+  await page.goto("/embed.html?chart=nope&theme=dark");
   await expect(page.locator("main")).toContainText("Unknown chart");
   await expect(page.locator("svg")).toHaveCount(0);
   const home = page.locator("main a");
-  await expect(home).toHaveAttribute("href", /theme=paper/);
+  await expect(home).toHaveAttribute("href", /theme=dark/);
   expect(new URL((await home.getAttribute("href")) ?? "", "http://x/").pathname).not.toContain("embed.html");
   expect(errors).toEqual([]);
 });
@@ -303,11 +305,128 @@ test("embed fits its chart to the viewport: a height-only resize refits it, a wi
   // mid-redraw the svg is replaced: no box for a moment -> Infinity, so the poll retries instead of throwing
   const height = async () => (await page.locator(".chart-figure > svg").first().boundingBox())?.height ?? Infinity;
   const tall = await height();
-  await page.setViewportSize({ width: 600, height: config.embedHeight - 100 });
+  // short enough to overflow the card at its drawn height (the compact card leaves slack at embedHeight), tall enough
+  // for the chart's minimum height to fit
+  const short = config.embedHeight - 150;
+  await page.setViewportSize({ width: 600, height: short });
   await expect.poll(height).toBeLessThan(tall);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
   await chart.evaluate((svg) => { (svg as any).__mark = true; });
   const marked = () => page.evaluate(() => Boolean((document.querySelector(".chart-figure > svg") as any)?.__mark));
-  await page.setViewportSize({ width: 500, height: config.embedHeight - 100 });
+  await page.setViewportSize({ width: 500, height: short });
   await expect.poll(marked).toBe(false);
+});
+
+// --- Key figures (keyFigures.ts): `key-*` cards, embeddable by id. Every expected figure is read from overview.json. ----
+const keyDecimals = overviewData.method.rounding.decimals;
+const PCT_LATE_FILINGS = /^export const PCT_LATE_FILINGS = "([^"]+)";/m.exec(readFileSync("site/src/methods.ts", "utf8"))![1];
+const signed = (value: number, places: number): string => `${value > 0 ? "+" : ""}${fixedHalfAway(value, places)}%`;
+
+async function editOverview(page: Page, edit: (data: any) => void): Promise<void> {
+  await page.route("**/data/overview.json", async (route) => {
+    const body = await (await route.fetch()).json();
+    edit(body);
+    await route.fulfill({ json: body });
+  });
+}
+
+/** Opens the embed of key-figure card `id`; its card once drawn. */
+async function keyCard(page: Page, id: string): Promise<Locator> {
+  await page.goto(`/embed.html?chart=${id}`);
+  const card = page.locator(`.chart-card[data-chart="${id}"]`);
+  await expect(card.locator(".tile").first()).toBeVisible();
+  return card;
+}
+
+test("embed.html?chart=key-world-patents draws the key-figure card", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/embed.html?chart=key-world-patents");
+  const card = page.locator('.chart-card[data-chart="key-world-patents"]');
+  const year = overviewData.world_last_year.world_office;
+  await expect(card.locator('[data-figure="value"] .tile-value')).toHaveText(overviewData.world_office[String(year)].toLocaleString("en-US"));
+  await expect(page.locator(".embed-problem")).toHaveCount(0);
+  // no page shows the key-figure card: its full-page link opens the overview card with the same figure
+  const href = (await page.locator(".chart-link a").getAttribute("href")) ?? "";
+  expect(new URL(href, "http://x/").searchParams.get("chart")).toBe("world-trend");
+  expect(errors).toEqual([]);
+});
+
+test("key figures equal overview.json: value, change, year in the label; PCT carries the late-filings note", async ({ page }) => {
+  for (const [id, world] of [["key-world-patents", "world_office"], ["key-world-pct", "pct_world"]]) {
+    const card = await keyCard(page, id);
+    const year = overviewData.world_last_year[world];
+    const value = overviewData[world][String(year)];
+    const change = overviewData.world_yoy[world].yoy[String(year)];
+    await expect(card.locator('[data-figure="value"] .tile-value')).toHaveText(value.toLocaleString("en-US"));
+    await expect(card.locator('[data-figure="value"] .tile-label')).toContainText(String(year));
+    await expect(card.locator('[data-figure="change"] .tile-value')).toHaveText(signed(change, keyDecimals.yoy));
+    await expect(card.locator('[data-figure="change"] .tile-label')).toContainText(`${year - 1}`);
+    await expect(card.locator("h2")).toContainText(String(year));
+    await expect(card.locator(".source-line")).toContainText("WIPO Statistics Database");
+    if (id === "key-world-pct") await expect(card).toContainText(PCT_LATE_FILINGS);
+    else await expect(card).not.toContainText(PCT_LATE_FILINGS);
+  }
+  const top = [...overviewData.top_origins].sort((a: any, b: any) => a.rank - b.rank)[0];
+  const origin = await keyCard(page, "key-top-origin");
+  await expect(origin.locator('[data-figure="origin"] .tile-value')).toHaveText(top.label);
+  await expect(origin.locator('[data-figure="value"] .tile-value')).toHaveText(top.value.toLocaleString("en-US"));
+  await expect(origin.locator('[data-figure="share"] .tile-value')).toHaveText(`${fixedHalfAway(top.share, keyDecimals.share)}%`);
+  await expect(origin.locator('[data-figure="share"] .tile-label')).toContainText(String(overviewData.top_year));
+});
+
+test("key figures: a null change shows – with its reason (series break), never 0", async ({ page }) => {
+  const year = overviewData.world_last_year.world_office;
+  await editOverview(page, (data) => {
+    data.world_yoy.world_office.yoy[String(year)] = null;
+    data.world_yoy.world_office.yoy_null_reason[String(year)] = "series_break";
+  });
+  const change = (await keyCard(page, "key-world-patents")).locator('[data-figure="change"]');
+  await expect(change.locator(".tile-value")).toHaveText("–");
+  await expect(change.locator(".tile-reason")).toContainText("series break");
+});
+
+test("key figures: world_yoy and top_grower absent (older data): their figures read –, the cards draw", async ({ page }) => {
+  const errors = trackErrors(page);
+  await editOverview(page, (data) => { delete data.world_yoy; data.top_grower = null; });
+  const patents = await keyCard(page, "key-world-patents");
+  await expect(patents.locator('[data-figure="change"] .tile-value')).toHaveText("–");
+  await expect(patents.locator('[data-figure="change"] .tile-reason')).not.toBeEmpty();
+  const grower = await keyCard(page, "key-top-grower");
+  await expect(grower.locator('[data-figure="origin"] .tile-value')).toHaveText("–");
+  await expect(grower.locator(".tile-reason")).not.toBeEmpty();
+  await expect(page.locator(".embed-problem, .chart-card--problem")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("key figures: world_yoy without the PCT world: its change reads – with a reason, the card draws", async ({ page }) => {
+  const errors = trackErrors(page);
+  await editOverview(page, (data) => { delete data.world_yoy.pct_world; });
+  const change = (await keyCard(page, "key-world-pct")).locator('[data-figure="change"]');
+  await expect(change.locator(".tile-value")).toHaveText("–");
+  await expect(change.locator(".tile-reason")).not.toBeEmpty();
+  await expect((await keyCard(page, "key-world-patents")).locator('[data-figure="change"] .tile-value'))
+    .toHaveText(signed(overviewData.world_yoy.world_office.yoy[String(overviewData.world_last_year.world_office)], keyDecimals.yoy));
+  await expect(page.locator(".embed-problem, .chart-card--problem")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("fastest-grower card = top_grower; its label names the top_n and the growth window", async ({ page }) => {
+  const grower = overviewData.top_grower;
+  const card = await keyCard(page, "key-top-grower");
+  const period = `${overviewData.top_year - overviewData.method.cagr_years}–${overviewData.top_year}`;
+  await expect(card.locator("h2")).toContainText(`among the top ${overviewData.top_n} origins`);
+  await expect(card.locator("h2")).toContainText(period);
+  await expect(card.locator('[data-figure="origin"] .tile-value')).toHaveText(grower.label);
+  await expect(card.locator('[data-figure="growth"] .tile-value')).toHaveText(signed(grower.cagr10, keyDecimals.cagr));
+  await expect(card.locator('[data-figure="growth"] .tile-label')).toContainText(period);
+  await expect(card.locator('[data-figure="value"] .tile-value')).toHaveText(grower.value.toLocaleString("en-US"));
+  await expect(card.locator(".chart-footnote")).toHaveCount(grower.breaks.length);
+});
+
+test("fastest-grower card: a break inside the growth window gets a footnote", async ({ page }) => {
+  const year = overviewData.top_year - 2;
+  await editOverview(page, (data) => { data.top_grower.breaks = [year]; });
+  const card = await keyCard(page, "key-top-grower");
+  await expect(card.locator(".chart-footnote")).toHaveCount(1);
+  await expect(card.locator(".chart-footnote")).toContainText(`Series break ${year}`);
 });

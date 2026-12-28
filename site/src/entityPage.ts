@@ -3,7 +3,7 @@
 // from entity/<code>.json, overview.json and the region's group file; a series with only nulls is named "no data
 // reported", never drawn and never shown as 0.
 import type { GroupFigures, GroupItem, GroupsFile } from "./atlas";
-import type { CardContext } from "./chartCard";
+import { distinctNotes, type CardContext } from "./chartCard";
 import { lineChart, type LinePoint } from "./charts";
 import { loadJson, type Entities, type EntityFile, type Manifest, type Overview, type RatioId, type SeriesBlock, type SeriesId, type SourceBlock, type YearMap } from "./data";
 import { h, formatCount } from "./dom";
@@ -13,6 +13,7 @@ import { PCT_LATE_FILINGS, RANK_BASIS, SERIES_TITLES, originAbroadNote, seriesBr
 import { renderCards, type CardBuilder, type CardContent } from "./overview";
 import { renderPicker } from "./picker";
 import { RATIO_BASIS_LABEL, RATIO_TITLES, formatRatio, gdpBasisLabel, isWipoRatio, ratioNullText, shownRatios, wdiCredit, worldBasisText } from "./ratioText";
+import { renderSeriesIndex } from "./seriesIndex";
 import { themeLoaded } from "./theme";
 
 export type EntityPageKind = "country" | "office";
@@ -45,6 +46,8 @@ const PAGE_SERIES: Record<EntityPageKind, SeriesId[]> = {
   country: ["origin_apps", "office_apps", "pct_origin"],
   office: ["office_apps"],
 };
+
+const KICKER: Record<EntityPageKind, string> = { country: "Country profile", office: "Regional office profile" };
 
 const KIND_LINE = { country: "Country", historical: "Former state or territory", regional_office: "Regional office" } as const;
 
@@ -304,11 +307,11 @@ function scaleCard(file: EntityFile, overview: Overview, manifest: Manifest, reg
     if (source.length === 0) return null;
     const regionLabel = region?.figures.ratios ? region.group.label : undefined; // no region sentence without ratio figures
     // M4: a break in the numerator series the table spans (CN 2017, origin_apps)
-    const footnotes = [...new Set(shown.flatMap(({ id, year }) => {
+    const footnotes = distinctNotes(shown.flatMap(({ id, year }) => {
       const years = ratioYears(ratios[id]!.value, year);
       return years.length === 0 ? [] : seriesBreakNotes(overview,
         { code: file.code, series: numerator(id), first: years[years.length - 1], last: years[0], growth: false });
-    }))];
+    }));
     return {
       title: `Per capita and per GDP: ${file.label}`,
       note: `${file.label}: WIPO's published figure (“${RATIO_BASIS_LABEL.wipo}”) where it has one, else ` +
@@ -440,10 +443,11 @@ export async function loadCountryRegion(code: string, groups: GroupsFile | null)
   }
 }
 
-function entityHeader(file: EntityFile, ctx: EntityPageContext, groups: GroupsFile | null): HTMLElement {
+function entityHeader(file: EntityFile, kind: EntityPageKind, ctx: EntityPageContext, groups: GroupsFile | null): HTMLElement {
   const picker = h("div", { class: "picker" });
   renderPicker(picker, ctx.entities, groups?.items ?? null, ctx, ctx.overview.size_growth);
   return h("header", { class: "page-intro entity-intro" },
+    h("p", { class: "kicker" }, KICKER[kind]),
     h("div", { class: "entity-title" },
       h("h1", {}, file.label),
       file.kind === "historical" ? h("span", { class: "badge" }, "former") : null,
@@ -458,14 +462,14 @@ export async function renderEntityPage(el: HTMLElement, code: string, kind: Enti
   const [file, groups] = await Promise.all([loadJson<EntityFile>(`data/entity/${code}.json`), loadGroups()]);
   document.title = `${file.label} – ${ctx.cfg.siteName}`;
   const { shown, missing } = splitSeries(file, ctx.overview, kind);
-  const header = entityHeader(file, ctx, groups);
+  const header = entityHeader(file, kind, ctx, groups);
   if (shown.length === 0) {
     el.replaceChildren(header,
       h("p", { class: "notice entity-missing" },
         `No data reported for ${file.label} in the WIPO series shown here (${PAGE_SERIES[kind].map((id) => SERIES_TITLES[id]).join("; ")}).`));
     return;
   }
-  const grid = h("div", { id: "charts", class: "chart-grid" });
+  const grid = h("div", { id: "charts", class: "chart-grid chart-page" });
   const parts: HTMLElement[] = [header];
   if (missing.length) {
     parts.push(h("p", { class: "entity-missing" }, `No data reported: ${missing.map((id) => SERIES_TITLES[id]).join("; ")}.`));
@@ -480,4 +484,10 @@ export async function renderEntityPage(el: HTMLElement, code: string, kind: Enti
   el.replaceChildren(...parts, grid);
   await themeLoaded();
   renderCards(grid, entityCards(file, ctx.overview, ctx.manifest, kind, ctx.entities, region instanceof Error ? null : region), ctx);
+  const cards = [...grid.querySelectorAll<HTMLElement>(":scope > .card")];
+  const index = renderSeriesIndex(cards, Boolean(ctx.params.rotate));
+  if (!index) return;
+  grid.before(index);
+  // renderCards scrolled to `?chart=` before the selector pushed the cards down
+  cards.find((card) => card.dataset.chart === ctx.params.chart)?.scrollIntoView();
 }

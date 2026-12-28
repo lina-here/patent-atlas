@@ -8,7 +8,9 @@
 // table in "Show figures". Region / continent mode: each member coloured by its group's total (group files), "n of m"
 // members reporting, a null year with its reason; links go to the group page.
 // Neutral = a polygon whose id names no entities.json country (no id: Kosovo, N. Cyprus, Somaliland; 158 Taiwan,
-// 732 W. Sahara, 304 Greenland, 010 Antarctica, ...): grey, unlabelled, no link, whatever the data.
+// 732 W. Sahara, 010 Antarctica, ...): grey, unlabelled, no link, whatever the data. Exception `SHADE_AS` (304 Greenland ->
+// DK): in country mode on a statistical metric it takes Denmark's look, tooltip and link, never a figure of its own
+// (no data-code, not in table, counts or "not drawn"); membership layer and group modes: neutral.
 // Ratio metrics (per million population, per $100bn GDP): own log scale (config `map.ratio`, mapScale.ts), WIPO's value
 // or ours per cell ("Basis"), a null cell hatched with its reason, group modes read the group files' `ratios`.
 // Women-inventor share metrics (WIPO 1040, 1042; by PUBLICATION year): linear percent bins (config `map.share`), 0.0 is bin 1
@@ -24,19 +26,20 @@ import { geoCentroid, geoEqualEarth, geoPath } from "d3-geo";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { feature } from "topojson-client";
 import { MAP_METRICS, MAP_RATIOS, MAP_SHARES, isMapMembership, loadLazyValues, type MembershipMapValues, type MembershipNullReason, type PctTerritoryLink, type Atlas, type GroupGenderBlock, type GroupItem, type GroupNullReason, type LazyMetric, type MapMetric, type MapRatio, type MapShare, type MapValues, type ShareMapValues } from "./atlas";
-import type { CardContext, TableCell } from "./chartCard";
+import type { CardContext, ChartNote, TableCell } from "./chartCard";
 import { cssLength } from "./charts";
 import type { Config, Entities, EntityRef, GenderNullReason, ListSource, Overview, PctMembership, RatioMethod, RatioNullReason, SeriesId, SourceBlock, YearMap } from "./data";
 import { formatCount, h } from "./dom";
 import { distinctSources } from "./entityPage";
 import { coverageText, memberCoverageParts, printedFigureLines } from "./genderCards";
 import { nullReasonText } from "./groupText";
-import { GENDER_BASIS_LABEL, GENDER_TITLES, formatShare, coverageFloorText, genderCaveat, genderDecimals, genderNullText, unlistedMembersText } from "./genderText";
+import { GENDER_BASIS_LABEL, GENDER_TITLES, formatShare, coverageFloorText, genderCaveatNotes, genderDecimals, genderNullText, unlistedMembersText } from "./genderText";
 import { mapScale, ratioBinLabel, ratioBinOf, ratioScale, shareBinLabel, shareBinOf, shareScale, type RatioScale, type ShareScale } from "./mapScale";
-import { SERIES_TITLES, originAbroadNote } from "./methods";
+import { SERIES_TITLES, originAbroadEssential, originAbroadNote } from "./methods";
 import type { CardBuilder, CardContent } from "./overview";
 import { PAGE_PARAMS, addressTheme, shareUrl, withParams, type Params } from "./params";
 import { RATIO_BASIS_LABEL, RATIO_SHORT, RATIO_TITLES, formatRatio, gdpBasisLabel, ratioNullText, wdiCredit } from "./ratioText";
+import { svg } from "./svg";
 
 export const MAP_CARD_ID = "world-map";
 export type MapMode = "country" | "region" | "continent";
@@ -89,7 +92,6 @@ type ShareView = { id: MapShare; scale: ShareScale; decimals: number };
 
 /** A ratio metric on the card: its scale (config `map.ratio`), decimals and method constants (overview `method.ratios`). */
 type RatioView = { id: MapRatio; scale: RatioScale; decimals: number; method: RatioMethod };
-const SVG_NS = "http://www.w3.org/2000/svg";
 /** Pattern ids; base.css fills reference them (`url(#world-map-hatch)`...). Special states differ by pattern as well as
  * colour (WCAG 1.4.1): hatch = no data reported, hatch on grey = not a WIPO country, dots = reported 0, hatch the other
  * way on its own ground = reported under a former entity. */
@@ -125,6 +127,30 @@ export const MAP_STATE_LABELS = {
   neutral: "Area without a WIPO country code",
 } as const;
 const MODE_LABEL: Record<MapMode, string> = { country: "Countries", region: "Regions", continent: "Continents" };
+/** Measure select option text (the option's `title` and the card title keep the full name). */
+const METRIC_SHORT: Record<MapMetric, string> = {
+  origin_apps: "Patent filings by origin",
+  office_apps: "Patent filings by office",
+  pct_origin: "PCT filings by origin",
+  per_million: "Resident filings per million",
+  per_gdp: "Filings per $100bn GDP (PPP)",
+  women_share: "Women’s share of PCT inventors",
+  women_any: "PCT filings with a woman inventor",
+  pct_member: "PCT membership",
+};
+/** Polygon id -> entity code whose look it takes. Greenland has no WIPO code; WIPO counts it in Denmark's figures
+ * (design 2026-12-20). Country mode, statistical metrics only. */
+const SHADE_AS: Record<string, string> = { "304": "DK" };
+/** Tooltip lead and notes line of a `SHADE_AS` polygon. */
+const SHADE_TEXT: Record<string, { tip: string; note: string }> = {
+  "304": {
+    tip: "Greenland · Kingdom of Denmark. Colour shows Denmark’s data. No separate figure for Greenland.",
+    note: "Greenland uses Denmark’s colour and links to Denmark’s profile. The source has no separate value for Greenland. " +
+      "Denmark’s figure is counted once.",
+  },
+};
+/** Summary id of the map card's notes: the skip link's target. */
+const MAP_SOURCES_ID = "map-sources";
 
 /** Whether region or continent mode is offered for the metric (overview `method.group_basis`; office: continents; the
  * ratios and shares: all modes, a group without data is left out). */
@@ -135,14 +161,6 @@ export function modeOffered(overview: Overview, metric: MapMetric, mode: MapMode
 
 type Bin = string; // "1".."bins", "zero", "null", "former"
 type Shown = "area" | "dot" | "not drawn";
-
-function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {},
-  ...children: (Node | string)[]): SVGElementTagNameMap[K] {
-  const element = document.createElementNS(SVG_NS, tag);
-  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value));
-  element.append(...children);
-  return element;
-}
 
 type Shapes = { features: Feature<Geometry, { name: string }>[]; countries: Map<string, EntityRef> };
 const shapesCache = new WeakMap<Atlas, Shapes>();
@@ -338,8 +356,39 @@ function projectionFor(atlas: Atlas, width: number, focus?: MapFocus): { project
   return { projection, height: Math.ceil(geoPath(projection).bounds(world)[1][1]) };
 }
 
-/** `lookOf` gives every entities.json country's look; `dots` = codes drawn as a dot (no 110m shape, a point). */
-function drawMap(atlas: Atlas, lookOf: (entity: EntityRef) => Look, dots: EntityRef[], width: number, focus?: MapFocus): SVGSVGElement {
+/** Entity a `SHADE_AS` polygon takes its look from; undefined for any other polygon or an unknown code. */
+function shadeEntity(atlas: Atlas, id: string): EntityRef | undefined {
+  const code = SHADE_AS[id];
+  return code === undefined ? undefined : atlas.entities.find((entity) => entity.kind === "country" && entity.code === code);
+}
+
+/** `SHADE_AS` ids with a shape on the map (their notes are drawn; `shadedInView` shows those in view). */
+function shadedIds(atlas: Atlas): string[] {
+  return shapes(atlas).features.filter((shape) => shape.id !== undefined && shadeEntity(atlas, String(shape.id)))
+    .map((shape) => String(shape.id));
+}
+
+/** `SHADE_AS` ids with land in the map drawn at `width` (world map: all; zoomed map: an outline point inside the drawn extent,
+ * so a bounding-box corner with no land in view does not count). */
+function shadedInView(atlas: Atlas, width: number, focus?: MapFocus): string[] {
+  const ids = shadedIds(atlas);
+  if (!focus) return ids;
+  const { projection, height } = projectionFor(atlas, width, focus);
+  const inView = ([lon, lat]: number[]): boolean => {
+    const point = projection([lon, lat]);
+    return point !== null && point[0] >= 0 && point[0] <= width && point[1] >= 0 && point[1] <= height;
+  };
+  return shapes(atlas).features.filter((shape) => shape.id !== undefined && ids.includes(String(shape.id))).filter((shape) => {
+    const { geometry } = shape;
+    const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.type === "MultiPolygon" ? geometry.coordinates : [];
+    return polygons.some((rings) => rings.some((ring) => ring.some(inView)));
+  }).map((shape) => String(shape.id));
+}
+
+/** `lookOf` gives every entities.json country's look; `dots` = codes drawn as a dot (no 110m shape, a point); `shade` =
+ * `SHADE_AS` polygons take their entity's look (country mode, statistical metric). */
+function drawMap(atlas: Atlas, lookOf: (entity: EntityRef) => Look, dots: EntityRef[], width: number, focus?: MapFocus,
+  shade = false): SVGSVGElement {
   const { features, countries } = shapes(atlas);
   const { projection, height } = projectionFor(atlas, width, focus);
   const path = geoPath(projection).digits(PATH_DIGITS);
@@ -349,8 +398,17 @@ function drawMap(atlas: Atlas, lookOf: (entity: EntityRef) => Look, dots: Entity
     const d = path(shape);
     if (!d) continue;
     const entity = shape.id === undefined ? undefined : countries.get(String(shape.id));
+    const id = shape.id === undefined ? "" : String(shape.id);
+    const alias = !entity && shade ? shadeEntity(atlas, id) : undefined;
+    if (alias) {
+      // the alias's bin and reason, never its data-code: no figure of its own
+      const look = lookOf(alias);
+      coloured.push(linked(svg("path", { class: "map-shape", d, "data-bin": look.bin, ...(look.reason ? { "data-reason": look.reason } : {}),
+        "data-alias": alias.code, "data-id": id }, svg("title", {}, `${SHADE_TEXT[id].tip} ${look.tip}`)), look.link));
+      continue;
+    }
     if (!entity) {
-      neutral.push(svg("path", { class: "map-shape map-neutral", d, "data-id": shape.id === undefined ? "" : String(shape.id) }));
+      neutral.push(svg("path", { class: "map-shape map-neutral", d, "data-id": id }));
       continue;
     }
     const look = lookOf(entity);
@@ -425,7 +483,7 @@ function controls(atlas: Atlas, overview: Overview, state: MapOptions, range: { 
   const metric = h("select", { id: `${MAP_CARD_ID}-metric` },
     MAP_METRICS.filter((id) => atlas.values[id] || (isRatioMetric(id) && overview.method.ratios) ||
       (isShareMetric(id) && overview.gender && overview.method.gender) || (isMapMembership(id) && overview.pct_membership)).map((id) =>
-      h("option", { value: id, ...(id === state.metric ? { selected: "" } : {}) }, metricTitle(id))));
+      h("option", { value: id, title: metricTitle(id), ...(id === state.metric ? { selected: "" } : {}) }, METRIC_SHORT[id])));
   metric.addEventListener("change", async () => {
     clearControlNotices();
     const chosen = metric.value as MapMetric;
@@ -614,28 +672,46 @@ function mapContent(atlas: Atlas, overview: Overview, state: MapOptions, ctx: Ma
     ? countryContent(atlas, overview, values, state, bin, ctx, source, what, ratio)
     : groupContent(atlas, overview, state, state.mode, bin, ctx, what, ratio);
   return cardOf(atlas, overview, state, ctx, focus, content, range, () => countLegend(scale, state.mode, ratio),
-    metric === "origin_apps" ? [originAbroadNote(overview)] : [], ratio ? [wdiCredit(ctx.manifest)] : undefined);
+    metric === "origin_apps" ? [originAbroadMapNote(overview, state.year)] : [], ratio ? [wdiCredit(ctx.manifest)] : undefined);
+}
+
+/** The by-origin note; its warning shows in view only while the map's year is before the year it names. */
+function originAbroadMapNote(overview: Overview, year: number): ChartNote {
+  const text = originAbroadNote(overview);
+  return year < overview.method.origin_abroad_from ? { text, essential: originAbroadEssential(overview) } : { text };
 }
 
 /** The card around a mode's content: zoom note, footnotes, controls, map, legend, disclaimer and credits (every metric). */
 function cardOf(atlas: Atlas, overview: Overview, state: MapOptions, ctx: MapContext, focus: MapFocus | undefined, content: ModeContent,
-  range: { first: number; last: number }, legendOf: () => HTMLElement, extraFootnotes: string[] = [], dataCredits?: string[]): CardContent {
+  range: { first: number; last: number }, legendOf: () => HTMLElement, extraFootnotes: ChartNote[] = [], dataCredits?: string[]): CardContent {
   const footnotes = [...(content.footnotes ?? []), ...extraFootnotes];
+  const shade = state.mode === "country" && !isMapMembership(state.metric);
+  // one note per shaded shape; each draw shows those with land in view at the width drawn
+  const shadeNotes = shade ? shadedIds(atlas).map((id) => h("p", { class: "gl-note", "data-id": id }, SHADE_TEXT[id].note)) : [];
   let figure: HTMLElement | undefined;
   const changed = (): void => { figure?.dispatchEvent(new Event("card-state", { bubbles: true })); };
+  // full card: source lines, credits and disclaimer in the notes (redrawn with the card); compact: disclaimer under the map
   return {
     ...content,
     ...(focus ? { note: `${content.note} Zoomed to the members of ${focus.label}.` } : {}),
     ...(footnotes.length ? { footnotes } : {}),
     draw: (width) => {
+      if (shadeNotes.length > 0) {
+        const inView = shadedInView(atlas, width, focus);
+        for (const note of shadeNotes) note.hidden = !inView.includes(note.dataset.id ?? "");
+      }
       figure = h("div", { class: "map-figure" },
         ctx.compact ? null : controls(atlas, overview, state, range, changed),
-        drawMap(atlas, content.lookOf, content.dots, width, focus),
+        ctx.compact ? null : h("a", { class: "jump-over", href: `#${MAP_SOURCES_ID}` }, "Skip map to figures and sources"),
+        drawMap(atlas, content.lookOf, content.dots, width, focus, shade),
         legendOf(),
         content.below,
-        h("p", { class: "map-disclaimer" }, MAP_DISCLAIMER));
+        ctx.compact ? h("p", { class: "map-disclaimer" }, MAP_DISCLAIMER) : null);
       return figure;
     },
+    sourcesInNotes: true,
+    detailsSummaryId: MAP_SOURCES_ID,
+    detailsTail: [h("p", { class: "map-disclaimer" }, MAP_DISCLAIMER), ...shadeNotes],
     credits: [MAP_CREDIT],
     ...(dataCredits ? { dataCredits } : {}),
   };
@@ -923,7 +999,7 @@ function shareCountryContent(atlas: Atlas, overview: Overview, values: ShareMapV
         row.value === null ? null : GENDER_BASIS_LABEL.wipo, row.shown ?? "no data", reasonText(row)]),
       numeric: [false, false, true, false, false, false],
     },
-    footnotes: genderCaveat(overview),
+    footnotes: genderCaveatNotes(overview),
     source,
   };
 }
@@ -1004,7 +1080,7 @@ function shareGroupContent(atlas: Atlas, overview: Overview, state: MapOptions, 
       ...groups.filter((row) => row.basis === "wipo").flatMap((row) => printedFigureLines(metric, row.group.label,
         { wipoYears: [state.year], source: atlas.groupFigures[row.group.id]?.sources?.[metric] })),
       ...failedGroupsFootnote(failed),
-      ...genderCaveat(overview)],
+      ...genderCaveatNotes(overview)],
     source: distinctSources([atlas.values[metric]?.sources[metric], ...groups.map((row) => atlas.groupFigures[row.group.id]?.sources?.[metric])]),
   };
 }

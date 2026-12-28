@@ -6,7 +6,7 @@ import type { CardContext } from "./chartCard";
 import type { Entities, EntityKind, Overview } from "./data";
 import { h } from "./dom";
 import { groupPageTarget } from "./map";
-import { PAGE_PARAMS, withParams, type Params } from "./params";
+import { targetLink } from "./params";
 
 /** `tie` = rank among sections when the best match is picked and scores tie on an exact name or code: groups and
  * countries before offices (final review I3: "Europe" opens the continent, not the European Patent Office). At a
@@ -23,7 +23,7 @@ const GROUP_PAGES_TIE = 0;
 type Item = { id: string; code: string; label: string; href: string };
 
 /** Case- and accent-insensitive form for matching ("Côte" ~ "cote"). */
-function fold(text: string): string {
+export function fold(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
@@ -36,12 +36,6 @@ function matchScore(entity: Item, query: string): number | null {
   return label.includes(query) ? 3 : null;
 }
 
-/** Page link (theme kept unless it is the default). */
-function link(target: Partial<Params>, ctx: CardContext): string {
-  const theme = ctx.params.theme === ctx.cfg.defaultTheme ? undefined : ctx.params.theme;
-  return withParams({ ...PAGE_PARAMS, theme, ...target }, "./");
-}
-
 /** The picker's sections: entities by kind (regional offices open the office page, every other entity its country page),
  * then regions and continents (a region equal to its continent, Northern America, only as the continent). */
 function sections(entities: Entities, groups: GroupItem[] | null, ctx: CardContext): { title: string; tie: number; items: Item[] }[] {
@@ -49,12 +43,12 @@ function sections(entities: Entities, groups: GroupItem[] | null, ctx: CardConte
     title: group.title, tie: group.tie,
     items: entities.filter((entity) => entity.kind === group.kind).map((entity) => ({
       id: entity.code, code: entity.code, label: entity.label,
-      href: link(entity.kind === "regional_office" ? { office: entity.code } : { country: entity.code }, ctx),
+      href: targetLink(ctx.cfg, ctx.params, entity.kind === "regional_office" ? { office: entity.code } : { country: entity.code }),
     })),
   }));
   const groupItems = (groups ?? []).filter((group) => groupPageTarget(groups ?? [], group).id === group.id).map((group) => ({
     id: `group-${group.id}`, code: group.kind === "region" ? group.id : "", label: group.label,
-    href: link({ [group.kind]: group.id }, ctx),
+    href: targetLink(ctx.cfg, ctx.params, { [group.kind]: group.id }),
   }));
   return [...entitySections, { title: GROUP_PAGES_TITLE, tie: GROUP_PAGES_TIE, items: groupItems }];
 }
@@ -68,16 +62,16 @@ function originRanks(sizes: Overview["size_growth"] | null): Map<string, number>
 }
 
 /** `groups` = groups.json items (null when not loaded: countries and offices only); `sizes` = overview `size_growth`
- * (null when not loaded: ties keep the entities' order). */
+ * (null when not loaded: ties keep the entities' order); `opts.placeholder` replaces the default input hint. */
 export function renderPicker(el: HTMLElement, entities: Entities, groups: GroupItem[] | null, ctx: CardContext,
-  sizes: Overview["size_growth"] | null = null): void {
+  sizes: Overview["size_growth"] | null = null, opts: { placeholder?: string } = {}): void {
   const id = `picker-${++pickerCount}`;
   const listed = sections(entities, groups, ctx);
   const originRank = originRanks(sizes);
   const input = h("input", {
     id: `${id}-input`, type: "text", role: "combobox", autocomplete: "off", spellcheck: "false",
     "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": `${id}-list`,
-    placeholder: groups ? "Name or code, e.g. Switzerland, CH, EP, Europe" : "Name or code, e.g. Switzerland, CH, EP",
+    placeholder: opts.placeholder ?? (groups ? "Name or code, e.g. CH, EP, Europe" : "Name or code, e.g. Switzerland, CH, EP"),
   });
   const list = h("div", { id: `${id}-list`, class: "picker-results", role: "listbox",
     "aria-label": groups ? "Countries, offices, regions and continents" : "Countries and offices" });

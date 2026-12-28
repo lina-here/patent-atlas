@@ -151,14 +151,14 @@ async function countPrintListeners(page: Page): Promise<void> {
 test("print listeners for the boxes: the methods page adds one of each; the other pages of the bundle add none", async ({ page }) => {
   await countPrintListeners(page);
   const counts: Record<string, Record<string, number>> = {};
-  for (const path of ["/methods.html", "/", "/?view=dashboard", "/?view=wallboard", "/embed.html?chart=world-trend"]) {
+  for (const path of ["/methods.html", "/", "/?view=wallboard", "/embed.html?chart=world-trend"]) {
     await page.goto(path);
     await expect(page.locator("html.view-ready")).toBeAttached();
     counts[path] = await page.evaluate(() => (window as any).__printListeners);
   }
   const base = counts["/"];
   expect(counts["/methods.html"]).toEqual({ beforeprint: base.beforeprint + 1, afterprint: base.afterprint + 1 });
-  for (const path of ["/?view=dashboard", "/?view=wallboard", "/embed.html?chart=world-trend"]) expect(counts[path], path).toEqual(base);
+  for (const path of ["/?view=wallboard", "/embed.html?chart=world-trend"]) expect(counts[path], path).toEqual(base);
 });
 
 for (const variant of FONT_VARIANTS) {
@@ -183,14 +183,13 @@ for (const variant of FONT_VARIANTS) {
 }
 
 for (const theme of config.themes as string[]) {
-  test(`${theme}: boxes are drawn as panels; summary title and line >= 4.5:1 on the box`, async ({ page }) => {
+  test(`${theme}: boxes are ruled rows; summary title and line >= 4.5:1 on the page`, async ({ page }) => {
     await ready(page, `/methods.html?theme=${theme}`);
     const box = boxes(page).first();
     const style = await box.evaluate((el) => {
-      const own = getComputedStyle(el);
       const title = getComputedStyle(el.querySelector(".box-title")!);
       const line = getComputedStyle(el.querySelector(".box-line")!);
-      return { background: own.backgroundColor, border: own.borderTopStyle, title: title.color, line: line.color };
+      return { background: getComputedStyle(document.body).backgroundColor, border: getComputedStyle(el).borderTopStyle, title: title.color, line: line.color };
     });
     expect(style.background).not.toBe("rgba(0, 0, 0, 0)");
     expect(style.border).toBe("solid");

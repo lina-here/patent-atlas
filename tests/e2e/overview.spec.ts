@@ -134,6 +134,61 @@ const count = (value: number): string => value.toLocaleString("en-US");
 type TopRow = { rank: number; label: string; value: number };
 type GrowerRow = { label: string; cagr10: number };
 
+test("overview lead: totals and the six leading origins equal overview.json; links reach their charts and profiles", async ({ page }) => {
+  await page.goto("/?theme=dark");
+  const lead = page.locator("section.lead");
+  await expect(lead.locator(".index tbody tr").first()).toBeVisible();
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(lead.locator(".lead-panel h1")).toHaveText("Patent applications");
+  await expect(lead.locator(".lead-panel h1 a")).toHaveAttribute("href", "#world-trend");
+  await expect(lead.locator('.lead-panel a[href="#pct-world-trend"]')).toHaveText("PCT applications");
+  const { yoy: places, share: sharePlaces } = overview.method.rounding.decimals;
+  const years = overview.world_last_year;
+  if (years.world_office === years.pct_world) await expect(lead.locator(".lead-panel .kicker")).toHaveText(`Global totals / ${years.world_office}`);
+  const totals = lead.locator(".lead-panel strong");
+  const changes = lead.locator(".lead-panel > p:not(.kicker)");
+  for (const [index, world] of (["world_office", "pct_world"] as const).entries()) {
+    const year = years[world];
+    await expect(totals.nth(index)).toContainText(count(overview[world][String(year)]));
+    const change = overview.world_yoy?.[world]?.yoy[String(year)] ?? null;
+    if (change !== null) await expect(changes.nth(index)).toHaveText(`${change > 0 ? "+" : ""}${change.toFixed(places)}% from ${year - 1}`);
+    else await expect(changes.nth(index)).not.toHaveText(/^[+-]?0(\.0+)?%/); // a null change reads its reason, never 0
+  }
+  await expect(lead.locator(".lead-panel .picker input")).toHaveAttribute("placeholder", "Name or code, e.g. Switzerland, CH, EP");
+  const browse = new URL((await lead.locator(".lead-panel a.browse").getAttribute("href")) ?? "", "http://x/");
+  expect(Object.fromEntries(browse.searchParams)).toEqual({ theme: "dark", view: "profiles" });
+
+  await expect(lead.locator(".index .kicker")).toHaveText(`Applicant residence / ${overview.top_year}`);
+  const rows = await lead.locator(".index tbody tr").evaluateAll((trs) => trs.map((tr) => ({
+    rank: tr.querySelector("td")?.textContent ?? "",
+    label: tr.querySelector("th")?.textContent ?? "",
+    href: tr.querySelector("th a")?.getAttribute("href") ?? "",
+    value: tr.children[tr.children.length - 2]?.textContent ?? "",
+    share: tr.lastElementChild?.textContent ?? "",
+  })));
+  const expected = (overview.top_origins as (TopRow & { code: string; share: number | null })[]).slice(0, 6);
+  expect(rows.map(({ href, ...row }) => ({ ...row, query: Object.fromEntries(new URL(href, "http://x/").searchParams) }))).toEqual(
+    expected.map((row) => ({ rank: String(row.rank).padStart(2, "0"), label: row.label, value: count(row.value),
+      share: row.share === null ? "–" : `${row.share.toFixed(sharePlaces)}%`, query: { theme: "dark", country: row.code } })));
+  const grower = overview.top_grower;
+  if (grower) {
+    const fast = lead.locator(".index p.fast");
+    await expect(fast).toContainText(`${grower.label} grew fastest among the top ${overview.top_n} origins of ${overview.top_year}`);
+    await expect(fast.locator("b")).toHaveText(`${grower.cagr10.toFixed(overview.method.rounding.decimals.cagr)}% compound annual growth`);
+  }
+  await expect(lead.locator('.index > a[href="#top-origins"]')).toHaveText(`View all ${overview.top_n} origins`);
+  await expect(lead.locator(".credit")).toContainText(`Analysis by ${config.siteName}`);
+  for (const target of ["#world-trend", "#pct-world-trend", "#top-origins"]) await expect(page.locator(target)).toHaveCount(1);
+  const index = page.getByRole("navigation", { name: "Chart index" });
+  await expect(index.getByRole("link")).toHaveText(["01World map", "02Global trends", "03Origin rankings", "04Shares and growth", "05Monthly PCT filings"]);
+  const targets = await index.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  expect(targets).toEqual(["#map", "#trends", "#origins", "#shares", "#monthly"]);
+  for (const target of targets) await expect(page.locator(`#charts > .chapter${target} a[href="#chart-index"]`)).toHaveText("Chart index");
+  // the intro follows the charts
+  await expect(page.locator("#charts + header.hero h2")).toHaveText("Patent applications around the world");
+  await expect(page.locator('header.hero a[href="#site-header"]')).toHaveText("Back to top");
+});
+
 test("top-origins and fastest-growers tables equal overview.json", async ({ page }) => {
   await page.goto("/");
   const top = page.locator('.chart-card[data-chart="top-origins"]');
@@ -161,8 +216,8 @@ test("cite text names author, release and retrieval date; theme selector rewrite
   await expect(cite).toContainText(release);
   await expect(cite).toContainText("chart=top-origins");
   await expect(cite).toContainText(`theme=${config.defaultTheme}`);
-  await card.locator(".chart-cite select").selectOption("paper");
-  await expect(cite).toContainText("theme=paper");
+  await card.locator(".chart-cite select").selectOption("dark");
+  await expect(cite).toContainText("theme=dark");
   await expect(cite).not.toContainText(`theme=${config.defaultTheme}`);
 });
 
@@ -232,7 +287,9 @@ test("contract: every chart card has a caption with the source line, a cite text
   const cards = page.locator(".chart-card");
   await expect(cards).toHaveCount(OVERVIEW_CHARTS.length);
   for (const card of await cards.all()) {
-    await expect(card.locator("figcaption .source-line")).toContainText(
+    // the map keeps its source line in "Notes and sources"
+    const where = (await card.getAttribute("data-chart")) === "world-map" ? ".card-details .source-line" : "figcaption .source-line";
+    await expect(card.locator(where)).toContainText(
       /^Source: WIPO Statistics Database \(release .+, retrieved \d{4}-\d{2}-\d{2}, data version \S+\); analysis: Patent Snapshot$/,
     );
     await expect(card.locator(".cite-text")).toHaveText(new RegExp(config.author));
@@ -252,6 +309,12 @@ test("growers wording uses the CAGR years from overview.json", async ({ page }) 
 test("chart param scrolls to that card", async ({ page }) => {
   await page.goto("/?chart=pct-world-trend");
   await expect(page.locator('.chart-card[data-chart="pct-world-trend"]')).toBeInViewport();
+});
+
+test("a chapter address lands on its chapter, focused, so Tab goes on from there", async ({ page }) => {
+  await page.goto("/#shares");
+  await expect(page.locator("#shares")).toBeInViewport();
+  await expect(page.locator("#shares")).toBeFocused();
 });
 
 for (const theme of config.themes as string[]) {
@@ -357,7 +420,7 @@ test("rank race: a mocked tie names both countries in one cell and marks the ran
   await expect(rankCell(3)).toHaveText(three.label);
 });
 
-test("rank race: every line carries its country name, also a line that stops or starts inside the chart", async ({ page }) => {
+test("rank race: every line is named, on the chart or in the exits; the embed names each run where it stops", async ({ page }) => {
   const race = overview.rank_race;
   const years = yearsOf(Object.keys(race.rows[0].ranks));
   await editOverview(page, (data) => {
@@ -373,13 +436,18 @@ test("rank race: every line carries its country name, also a line that stops or 
   const card = page.locator('.chart-card[data-chart="rank-race"]');
   await expect(card.locator("g.rank-point circle").first()).toBeVisible();
   // a cut label reads "United States of…United States of America" (cut text, then the full name as the title)
-  const texts = (await card.locator("svg text").allTextContents()).map((text) => text.split("…")[0]).filter((text) => text.length > 0);
+  const texts = [...await card.locator("svg text").allTextContents(), ...await card.locator(".card-details .rank-exits dt").allTextContents()]
+    .map((text) => text.split("…")[0]).filter((text) => text.length > 0);
   const named = (label: string): boolean => texts.some((text) => label.startsWith(text)); // a long name may be cut with an ellipsis
   const plotted = [...race.rows, { label: "Midland", ranks: { [String(years[3])]: 4 } }]
     .filter((row: any) => Object.values(row.ranks).some((rank) => rank !== null && (rank as number) <= race.top));
   expect(plotted.length).toBeGreaterThan(1);
   for (const row of plotted) expect(named(row.label), `${row.label} has a text label`).toBe(true);
-  // Midland has two runs (two years, then one): both are named where they stop
+  // Midland has two runs (two years, then one): the full card lists both last years, the embed names both where they stop
+  await expect(card.locator("g.rank-run-label text")).toHaveCount(0);
+  await expect(card.locator(".rank-exits strong")).toHaveText(`Last year in the top ${race.top} before each exit`);
+  await expect(card.locator(".rank-exits dl div").filter({ hasText: "Midland" }).locator("dd")).toHaveText(`${years[4]}, ${years[8]}`);
+  await page.goto("/embed.html?chart=rank-race");
   await expect(card.locator("g.rank-run-label text", { hasText: "Midland" })).toHaveCount(2);
 });
 
@@ -391,7 +459,7 @@ test("rank race: a run that starts and ends at the first year gets one name, not
     ranks[String(years[0])] = 4;
     data.rank_race.rows.push({ code: "DL", label: "Dawnland", ranks });
   });
-  await page.goto("/");
+  await page.goto("/embed.html?chart=rank-race");
   const card = page.locator('.chart-card[data-chart="rank-race"]');
   await expect(card.locator("g.rank-point circle").first()).toBeVisible();
   await expect(card.locator("svg text", { hasText: "Dawnland" })).toHaveCount(1);
@@ -432,7 +500,7 @@ test("continent share: areas are shares that fill 100%; the hatched band is hatc
   }
   // the notes under the chart list exactly the omitted years ("1980–1984, 1990 (reason)")
   const listed = new Set<number>();
-  for (const line of await card.locator(".chart-footnote").allTextContents()) {
+  for (const line of await card.locator(".chart-footnote:not(.essential)").allTextContents()) {
     const spans = /^Left out of the chart: ([^(]*)\(/.exec(line)?.[1] ?? "";
     for (const [, from, to] of spans.matchAll(/(\d{4})(?:–(\d{4}))?/g)) {
       for (let year = Number(from); year <= Number(to ?? from); year += 1) listed.add(year);
@@ -493,8 +561,8 @@ test("continent share: a negative band year (ints, as the pipeline writes them) 
   });
   await page.goto("/");
   const card = page.locator('.chart-card[data-chart="continent-share"]');
-  await expect(card.locator(".chart-footnote", { hasText: "2005" })).toContainText("unallocated band is negative");
-  await expect(card.locator(".chart-footnote", { hasText: "2010" })).toContainText("no member country reported");
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "2005" })).toContainText("unallocated band is negative");
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "2010" })).toContainText("no member country reported");
   await card.getByRole("button", { name: "Show figures", exact: true }).click();
   const negative = card.locator("tbody tr").filter({ has: page.locator("td:first-child", { hasText: /^2005$/ }) });
   await expect(negative).toContainText("-1,234");
@@ -514,7 +582,7 @@ test("continent share: a band below 0 is left out even when negative_years does 
   });
   await page.goto("/");
   const card = page.locator('.chart-card[data-chart="continent-share"]');
-  await expect(card.locator(".chart-footnote", { hasText: "2005" })).toContainText("unallocated band is negative");
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "2005" })).toContainText("unallocated band is negative");
   await expectBreaksAt(card, 1994, [2005]);
 });
 
@@ -558,7 +626,7 @@ test("size and growth: one marker per origin with a growth rate; the others are 
   const unplotted = entries.filter((entry: any) => entry.cagr10 === null);
   const card = page.locator('.chart-card[data-chart="size-growth"]');
   await expect(card.locator("g.size-point > *")).toHaveCount(plotted.length);
-  for (const entry of unplotted) await expect(card.locator(".chart-footnote").first()).toContainText(entry.label);
+  for (const entry of unplotted) await expect(card.locator(".chart-footnote:not(.essential)").first()).toContainText(entry.label);
   // continents differ by shape as well as colour: more than one marker shape
   const shapes = await card.locator("g.size-point > path").evaluateAll((paths) => new Set(paths.map((path) => path.getAttribute("d"))).size);
   expect(shapes).toBeGreaterThan(1);
@@ -603,8 +671,8 @@ test("size and growth: the not-plotted note names a zero base too; the tooltip s
   await page.goto("/");
   const card = page.locator('.chart-card[data-chart="size-growth"]');
   const unplotted = overview.size_growth[0].label;
-  await expect(card.locator(".chart-footnote").first()).toContainText(unplotted);
-  await expect(card.locator(".chart-footnote").first()).toContainText("or a zero value then");
+  await expect(card.locator(".chart-footnote:not(.essential)").first()).toContainText(unplotted);
+  await expect(card.locator(".chart-footnote:not(.essential)").first()).toContainText("or a zero value then");
   // the second entry is the first plotted marker
   await card.scrollIntoViewIfNeeded();
   await card.locator("g.size-point > *").first().hover({ force: true });
@@ -787,7 +855,7 @@ test("one group file failing drops only that group: notice, map, continent cards
   await expect(page.locator("#notices")).toContainText(`The figures of ${africa.label} could not be loaded`);
   const mapCard = page.locator('.chart-card[data-chart="world-map"]');
   await expect(mapCard.locator("svg path[data-code]").first()).toBeVisible();
-  await expect(mapCard.locator(".chart-footnote", { hasText: `The figures of ${africa.label} could not be loaded` })).toHaveCount(1);
+  await expect(mapCard.locator(".chart-footnote:not(.essential)", { hasText: `The figures of ${africa.label} could not be loaded` })).toHaveCount(1);
   const member = africa.members.find((code: string) => code === "NG") ?? africa.members[0];
   await expect(mapCard.locator(`path[data-code="${member}"] title`)).toContainText("figures could not be loaded");
   for (const id of ["continent-share", "size-growth"]) {
@@ -799,7 +867,7 @@ test("one group file failing drops only that group: notice, map, continent cards
   // the group's own page stands: its members, and a card saying the figures could not be loaded
   await page.goto("/?continent=africa");
   await expect(page.locator("h1")).toHaveText(africa.label);
-  await expect(page.locator('.chart-card[data-chart="group-members"] .chart-figure table tbody tr')).toHaveCount(africa.members.length);
+  await expect(page.locator('.chart-card[data-chart="group-members"] .group-members tbody tr')).toHaveCount(africa.members.length);
   await expect(page.locator("#notices")).toContainText(`The figures of ${africa.label} could not be loaded`);
 });
 
@@ -852,7 +920,7 @@ for (const theme of ["wallboard", "atlas"]) {
 test("origin cards show the note that origin Abroad is near-empty before the year in overview.json; other cards do not", async ({ page }) => {
   await page.goto("/");
   for (const id of OVERVIEW_CHARTS) {
-    const note = page.locator(`.chart-card[data-chart="${id}"] .chart-footnote`, { hasText: /near-empty/ });
+    const note = page.locator(`.chart-card[data-chart="${id}"] .chart-footnote:not(.essential)`, { hasText: /near-empty/ });
     if (ORIGIN_CARDS.includes(id)) await expect(note, id).toHaveText(originAbroadNote);
     else await expect(note, id).toHaveCount(0);
   }
@@ -915,7 +983,7 @@ test("series break (fixture, review I1): the continent-share card, whose Asia in
   await page.goto("/");
   const card = page.locator('.chart-card[data-chart="continent-share"]');
   await expect(card.locator("svg").first()).toBeVisible();
-  await expect(card.locator(".chart-footnote", { hasText: "Series break" })).toHaveText(includesBreakNote(entry));
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "Series break" })).toHaveText(includesBreakNote(entry));
   expect(errors).toEqual([]);
 });
 
@@ -938,6 +1006,7 @@ for (const { wide, suffix } of FONT_VARIANTS) for (const width of [390, 768, 144
     await page.goto("/?metric=pct_member");
     const card = page.locator('.chart-card[data-chart="world-map"]');
     await expect(card.locator('path[data-bin="nonmember"]').first()).toBeVisible();
+    await card.locator("details.card-details > summary").click(); // source line and disclaimer sit in the notes
     const fit = await card.evaluate((element) => {
       const frame = element.getBoundingClientRect();
       const parts = [...element.querySelectorAll(".map-controls label, .map-legend li, .chart-note, .source-line, .map-disclaimer, .map-svg")]

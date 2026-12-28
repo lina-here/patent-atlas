@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./fixtures";
 import { readFileSync } from "node:fs";
 import { DEFAULT_MAP_SCALE } from "../../site/src/mapScale";
+import { useWideFonts } from "./wideFonts";
 
 const DISCLAIMER =
   "The Secretariat of WIPO assumes no liability or responsibility with regard to the transformation or translation of the original content.";
@@ -17,24 +18,99 @@ function trackErrors(page: Page): string[] {
   return errors;
 }
 
-test("overview: footer carries disclaimer and author", async ({ page }) => {
+test("overview: footer carries the independence statement, the disclaimer and the site links", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/");
   const footer = page.locator("footer");
   await expect(footer).toContainText(DISCLAIMER);
-  await expect(footer).toContainText(config.author);
+  await expect(footer.locator(".footer-byline > p")).toHaveText(`${config.siteName} is independent and not affiliated with or endorsed by WIPO.`);
+  await expect(footer.locator(".footer-links a")).toHaveText(["About and citing", "Methods and sources", "Conference wallboard"]);
   await expect(page.locator("html")).toHaveAttribute("data-theme", config.defaultTheme);
   expect(errors).toEqual([]);
 });
 
 test("theme param applies a known theme", async ({ page }) => {
   const errors = trackErrors(page);
-  await page.goto("/?theme=paper");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "paper");
-  await expect(page.locator("link#theme")).toHaveAttribute("href", "themes/paper.css");
-  // nav links keep the chosen theme
-  await expect(page.locator(".site-nav a[href*='methods.html']")).toHaveAttribute("href", /theme=paper/);
+  await page.goto("/?theme=dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("link#theme")).toHaveAttribute("href", "themes/dark.css");
+  // nav and footer links keep the chosen theme
+  await expect(page.locator(".site-nav a[href*='view=smes']")).toHaveAttribute("href", /theme=dark/);
+  await expect(page.locator(".footer-links a[href*='methods.html']")).toHaveAttribute("href", /theme=dark/);
   expect(errors).toEqual([]);
+});
+
+test("retired dashboard address opens the overview: view and rotate dropped, theme and hash kept, no notice, no rotation", async ({ page }) => {
+  const errors = trackErrors(page);
+  const { minSeconds } = config.rotation;
+  await page.clock.install();
+  await page.goto("/?view=dashboard&rotate=30&theme=dark#trends");
+  await expect(page.locator("section.lead")).toBeVisible();
+  const url = new URL(page.url());
+  expect(url.pathname + url.search + url.hash).toBe("/?theme=dark#trends");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("#notices")).toBeHidden();
+  await expect(page.locator(".rotation-status")).toHaveCount(0);
+  await expect(page.locator("html")).not.toHaveClass(/rotating/);
+  await page.clock.runFor(Math.max(30, minSeconds) * 1000 * 2);
+  expect(new URL(page.url()).search).toBe("?theme=dark");
+  // a retired theme on the same address: both rewritten at once
+  await page.goto("/?view=dashboard&theme=paper");
+  await expect(page.locator("section.lead")).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", config.defaultTheme);
+  await expect(page.locator("#notices")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("old data versions address opens the Methods section: theme kept, view and rotate dropped, section open, no notice", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/?view=releases&rotate=30&theme=dark#old");
+  const section = page.locator("#versions");
+  await expect(section.locator(".releases-table")).toBeVisible();
+  const url = new URL(page.url());
+  expect(url.pathname + url.search + url.hash).toBe("/methods.html?theme=dark#versions");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("details#box-data")).toHaveAttribute("open", "");
+  await expect(page.locator("#notices")).toBeHidden();
+  // a retired theme on the same address: dropped, never sent on
+  await page.goto("/?view=releases&theme=paper");
+  await expect(section.locator(".releases-table")).toBeVisible();
+  const plain = new URL(page.url());
+  expect(plain.pathname + plain.search + plain.hash).toBe("/methods.html#versions");
+  await expect(page.locator("#notices")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("a profile address with view=releases stays on its profile, the old view dropped without a notice; a malformed region is no profile", async ({ page }) => {
+  await page.goto("/?country=CH&view=releases");
+  await expect(page.locator("h1")).toContainText("Switzerland");
+  const url = new URL(page.url());
+  expect(url.pathname + url.search).toBe("/?country=CH");
+  await expect(page.locator("#notices")).toBeHidden();
+  await page.goto("/?region=abc&view=releases");
+  await expect(page.locator("#versions .releases-table")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/methods.html");
+});
+
+test("header: nav order, the fee label as plain text, the current page marked, themes by their labels", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.locator(".site-nav");
+  await expect(nav.locator("a")).toHaveText(["Overview", "Profiles", "SMEs", "Women inventors"]);
+  await expect(nav.locator(".fee-status")).toHaveText("Patent Fee Calculator Under development");
+  await expect(nav.locator(".fee-status small")).toHaveText("Under development");
+  await expect(nav.locator("a[aria-current='page']")).toHaveText("Overview");
+  await expect(page.locator("html")).toHaveAttribute("data-route", "home");
+  const offered = config.themes.filter((theme: string) => theme !== config.embedTheme);
+  await expect(page.locator("#theme-switch option")).toHaveText(offered.map((theme: string) => config.themeLabels[theme] ?? theme));
+  // entity and group pages belong to Profiles; methods and about mark no entry
+  for (const [path, route, current] of [["/?country=CH", "country", "Profiles"], ["/?view=women-inventors", "women-inventors", "Women inventors"],
+    ["/methods.html", "methods", null], ["/about.html", "about", null]] as const) {
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("data-route", route);
+    if (current) await expect(nav.locator("a[aria-current='page']")).toHaveText(current);
+    else await expect(nav.locator("a[aria-current]")).toHaveCount(0);
+  }
 });
 
 test("bad params: unknown theme and country fall back with notices", async ({ page }) => {
@@ -139,14 +215,16 @@ test("methods page: Switzerland example read from entity data", async ({ page })
   await expect(page.locator("#origin-vs-office")).toContainText(originResident.toLocaleString("en-US"));
 });
 
-test("about page: byline, disclaimer, citation example", async ({ page }) => {
+test("about page: author block, disclaimer, citation example and its copy button", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/about.html?theme=wallboard");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "wallboard");
   const main = page.locator("main");
-  await expect(main).toContainText(config.author);
-  await expect(main).toContainText(DISCLAIMER);
-  await expect(main.locator(".cite-example")).toContainText(`retrieved ${manifest.retrieved}`);
+  await expect(main.locator(".page-intro #author")).toContainText(`Written and maintained by ${config.author}.`);
+  await expect(main.locator("#data")).toContainText(DISCLAIMER);
+  await expect(main.locator("#cite .cite-example")).toContainText(`retrieved ${manifest.retrieved}`);
+  await main.getByRole("button", { name: "Copy example citation" }).click();
+  await expect(main.locator("#cite .copy-status")).toHaveText(/^(Copied|Selected: press Ctrl\+C or Cmd\+C to copy)$/);
   expect(errors).toEqual([]);
 });
 
@@ -211,9 +289,13 @@ test("themes define every token base.css uses; base.css has no visual literals",
     const defined = new Set([...css.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((match) => match[1]));
     expect([...used].filter((token) => !defined.has(token)), theme).toEqual([]);
   }
-  // Colours and lengths only via tokens; the 720px breakpoint and the SMEs page's 1100px sidebar breakpoint allowed
-  // (custom properties cannot be used in media queries).
-  const literals = base.replace(/@media \((max-width: 720px|min-width: 1100px)\)/g, "").match(/#[0-9a-f]{3,8}\b|rgba?\(|\b\d*\.?\d+(px|em|rem|pt)\b/gi);
+  // Colours and lengths only via tokens; media-query widths are literals (custom properties cannot be used there), only
+  // from this list (base.css header comment lists the same).
+  const mediaWidths = { "max-width": [1210, 1120, 999, 980, 940, 850, 800, 760, 720, 700, 680, 640, 380, 360], "min-width": [1000, 1100] };
+  const queries = [...base.matchAll(/@media \((max-width|min-width): (\d+)px\)/g)];
+  const offList = queries.filter(([, feature, width]) => !mediaWidths[feature as keyof typeof mediaWidths].includes(Number(width)));
+  expect(offList.map(([query]) => query)).toEqual([]);
+  const literals = base.replace(/@media \((max-width|min-width): \d+px\)/g, "").match(/#[0-9a-f]{3,8}\b|rgba?\(|\b\d*\.?\d+(px|em|rem|pt)\b/gi);
   expect(literals).toBeNull();
 });
 
@@ -400,3 +482,16 @@ test("methods page: carried checks pct_monthly and groups are listed; a manifest
   await expect(page.locator("#cross-checks")).toContainText("None in this release.");
   expect(errors).toEqual([]);
 });
+
+for (const path of ["/"]) {
+  test(`${path} at 320px with wide fonts: the footer links wrap, no page sideways scroll`, async ({ page }) => {
+    await useWideFonts(page);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(path);
+    await expect(page.locator(".footer-links a").first()).toBeVisible();
+    await expect(page.locator(".chart-card").first()).toBeVisible();
+    await page.waitForTimeout(400);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}

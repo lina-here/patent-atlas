@@ -431,17 +431,17 @@ const originBreak = breaks.find((entry) => entry.series.includes("origin_apps"))
 test("M4: the scale card of a country with a break in its applications by origin carries the break note, no growth sentence", async ({ page }) => {
   test.skip(!originBreak, "no origin_apps break in the data");
   await page.goto(`/?country=${originBreak!.code}`);
-  const notes = card(page, "entity-scale").locator(".chart-footnote");
+  const notes = card(page, "entity-scale").locator(".chart-footnote:not(.essential)");
   await expect(notes.filter({ hasText: `Series break ${originBreak!.year}` })).toHaveCount(1);
   await expect(notes.filter({ hasText: "Growth from" })).toHaveCount(0);
   await page.goto("/?country=CH");
-  await expect(card(page, "entity-scale").locator(".chart-footnote", { hasText: "Series break" })).toHaveCount(0);
+  await expect(card(page, "entity-scale").locator(".chart-footnote:not(.essential)", { hasText: "Series break" })).toHaveCount(0);
 });
 
 test("M4: the scale card of a group covering the break says it includes the country", async ({ page }) => {
   test.skip(!originBreak, "no origin_apps break in the data");
   const region = originBreak!.groups.find((id) => /^\d+$/.test(id)) as string;
   await page.goto(`/?region=${region}`);
-  await expect(card(page, "group-scale").locator(".chart-footnote", { hasText: `Series break ${originBreak!.year}` }))
+  await expect(card(page, "group-scale").locator(".chart-footnote:not(.essential)", { hasText: `Series break ${originBreak!.year}` }))
     .toContainText("Includes ");
 });

@@ -206,10 +206,93 @@ test("neutral polygons (W. Sahara 732, a feature without id): neutral class, no 
   for (const shape of [sahara, noId.first(), map(page).locator('.map-legend li[data-bin="neutral"] rect')]) {
     expect(await shape.evaluate((el) => getComputedStyle(el).fill)).toContain("world-map-neutral");
   }
-  await expect(map(page).locator(".map-disclaimer")).toHaveText(DISCLAIMER);
-  await expect(map(page).locator(".chart-credit")).toContainText("Natural Earth");
-  await expect(map(page).locator(".source-line")).toContainText("Source: WIPO Statistics Database");
+  // full card: disclaimer, credit and source line inside "Notes and sources", none in the figure
+  const notes = map(page).locator("details.card-details");
+  await expect(notes.locator(".map-disclaimer")).toHaveText(DISCLAIMER);
+  await expect(notes.locator(".chart-credit")).toContainText("Natural Earth");
+  await expect(notes.locator(".source-line")).toContainText("Source: WIPO Statistics Database");
+  await expect(map(page).locator(".chart-figure :is(.map-disclaimer, .chart-credit, .source-line)")).toHaveCount(0);
 });
+
+test("skip link jumps over the map to its notes; notes follow the year and the layer", async ({ page }) => {
+  await page.goto("/");
+  const skip = map(page).locator('a.jump-over[href="#map-sources"]');
+  await expect(skip).toHaveText("Skip map to figures and sources");
+  // before the map in document order
+  expect(await skip.evaluate((el) => Boolean(el.compareDocumentPosition(el.closest(".card")!.querySelector(".map-svg")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await expect(map(page).locator("details.card-details > summary#map-sources")).toHaveCount(1);
+  await page.locator("#world-map-year").fill("2000");
+  await expect(map(page).locator("h2")).toContainText("2000");
+  await expect(map(page).locator("details.card-details .map-disclaimer")).toHaveText(DISCLAIMER);
+  await expect(map(page).locator("details.card-details .source-line")).toContainText("Source: WIPO Statistics Database");
+  await expect(map(page).locator("details.card-details > summary#map-sources")).toHaveCount(1);
+  await page.locator("#world-map-metric").selectOption("pct_member");
+  await expect(map(page).locator("details.card-details .source-line")).toContainText("PCT Contracting States");
+  await expect(map(page).locator("details.card-details .chart-credit")).toContainText("Natural Earth");
+  await expect(map(page).locator("details.card-details .map-disclaimer")).toHaveText(DISCLAIMER);
+});
+
+const GREENLAND_TIP = "Greenland · Kingdom of Denmark. Colour shows Denmark’s data. No separate figure for Greenland.";
+const GREENLAND_NOTE = "Greenland uses Denmark’s colour and links to Denmark’s profile. The source has no separate value for Greenland. " +
+  "Denmark’s figure is counted once.";
+
+for (const metric of ["origin_apps", "per_million", "women_share"]) {
+  test(`Greenland (304) takes Denmark's look and link in country mode (${metric}); never a figure of its own`, async ({ page }) => {
+    await page.goto(`/?metric=${metric}`);
+    const green = map(page).locator('path[data-id="304"]');
+    const denmark = map(page).locator('path[data-code="DK"]');
+    await expect(green).toHaveAttribute("data-alias", "DK");
+    await expect(green).not.toHaveAttribute("data-code", /.*/);
+    await expect(green).not.toHaveClass(/map-neutral/);
+    await expect(green).toHaveAttribute("data-bin", (await denmark.getAttribute("data-bin"))!);
+    expect(await green.getAttribute("data-reason")).toBe(await denmark.getAttribute("data-reason"));
+    const link = green.locator("xpath=..");
+    await expect(link).toHaveAttribute("href", (await denmark.locator("xpath=..").getAttribute("href"))!);
+    await expect(link).toHaveAttribute("tabindex", "-1");
+    await expect(green.locator("title")).toHaveText(`${GREENLAND_TIP} ${await denmark.locator("title").textContent()}`);
+    await expect(map(page).locator("details.card-details .gl-note")).toHaveText(GREENLAND_NOTE);
+    // figures: Denmark once, no Greenland row
+    await map(page).getByRole("button", { name: "Show figures" }).click();
+    const rows = await figureRows(page).evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent ?? "")));
+    expect(rows.filter((row) => row[1] === "DK")).toHaveLength(1);
+    expect(rows.filter((row) => row.some((cell) => cell.includes("Greenland")))).toHaveLength(0);
+    expect((await map(page).locator(".map-not-drawn").allTextContents()).join(" ")).not.toContain("Greenland");
+  });
+}
+
+test("Greenland in a year with no Danish figure: no data, as Denmark, never a colour", async ({ page }) => {
+  await patchData(page, "map/origin_apps.json", (data) => { data.values.DK["2020"] = null; });
+  await page.goto("/?year=2020");
+  const green = map(page).locator('path[data-id="304"]');
+  const denmark = map(page).locator('path[data-code="DK"]');
+  await expect(denmark).toHaveAttribute("data-bin", "null");
+  await expect(green).toHaveAttribute("data-bin", "null");
+  expect(await green.getAttribute("data-reason")).toBe(await denmark.getAttribute("data-reason"));
+  const fill = (path: typeof green) => path.evaluate((element) => getComputedStyle(element).fill);
+  expect(await fill(green)).toBe(await fill(denmark));
+});
+
+test("zoomed maps: the Greenland note shows when Greenland is in view, not for a group far from it", async ({ page }) => {
+  await page.goto("/?continent=europe");
+  await expect(map(page).locator('path[data-id="304"]')).toHaveAttribute("data-alias", "DK");
+  await expect(map(page).locator(".gl-note")).toHaveText(GREENLAND_NOTE);
+  await expect(map(page).locator(".gl-note")).toHaveJSProperty("hidden", false);
+  await page.goto("/?continent=africa");
+  await expect(map(page).locator("svg path").first()).toBeAttached();
+  await expect(map(page).locator(".gl-note")).toHaveJSProperty("hidden", true);
+});
+
+for (const query of ["?metric=pct_member", "?map=region", "?map=continent"]) {
+  test(`Greenland stays neutral on ${query}: no alias, no link, no note`, async ({ page }) => {
+    await page.goto(`/${query}`);
+    const green = map(page).locator('path[data-id="304"]');
+    await expect(green).toHaveClass(/map-neutral/);
+    await expect(green).not.toHaveAttribute("data-alias", /.*/);
+    await expect(green).not.toHaveAttribute("data-bin", /.*/);
+    expect(await green.evaluate((el) => el.closest("a"))).toBeNull();
+    await expect(map(page).locator(".gl-note")).toHaveCount(0);
+  });
+}
 
 test("metric and year controls redraw the map, rewrite the address and the cite link", async ({ page }) => {
   await page.goto("/");
@@ -277,7 +360,7 @@ for (const kind of ["continent", "region"]) {
     expect(withUnlisted.length, "a group with an unlisted member").toBeGreaterThan(0);
     for (const group of withUnlisted) {
       const figures = groupFile(group.id).series.origin_apps;
-      const note = map(page).locator(".chart-footnote", { hasText: `${group.label}: “n of m”` });
+      const note = map(page).locator(".chart-footnote:not(.essential)", { hasText: `${group.label}: “n of m”` });
       await expect(note).toContainText(`of the ${figures.members} members WIPO lists for this series`);
       for (const code of group.members.filter((member) => !(member in listed))) {
         await expect(note).toContainText(`${LABELS.get(code)} (${code})`);
@@ -286,7 +369,7 @@ for (const kind of ["continent", "region"]) {
     }
     // a group whose members are all listed has no such note
     const complete = groupsFile.items.find((group) => group.kind === kind && group.members.every((code) => code in listed)) as { label: string };
-    await expect(map(page).locator(".chart-footnote", { hasText: `${complete.label}: “n of m”` })).toHaveCount(0);
+    await expect(map(page).locator(".chart-footnote:not(.essential)", { hasText: `${complete.label}: “n of m”` })).toHaveCount(0);
   });
 }
 
@@ -504,7 +587,7 @@ for (const theme of config.themes as string[]) {
       const ratio = contrast(await style(mark, markProperty as "fill" | "stroke"), await style(ground, groundProperty as "fill" | "stroke"));
       expect(ratio, `${theme} ${what}`).toBeGreaterThanOrEqual(3);
     }
-    const card = await map(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+    const card = await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(contrast(await style("path[data-code]", "stroke"), card), `${theme} shape edge vs card`).toBeGreaterThanOrEqual(3);
     // the edge reads at 1x: at least 1px, and it does not scale with the map
     const shapeEdge = await map(page).locator("path[data-code]").first().evaluate((el) => {
@@ -516,8 +599,7 @@ for (const theme of config.themes as string[]) {
     // heat-strip cells sit on a card too: same edge
     const heat = page.locator('.chart-card[data-chart="pct-monthly"]');
     const heatStroke = await heat.locator("g.heat-cell rect").first().evaluate((el) => getComputedStyle(el).stroke);
-    const heatCard = await heat.evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(contrast(heatStroke, heatCard), `${theme} heat cell edge vs card`).toBeGreaterThanOrEqual(3);
+    expect(contrast(heatStroke, card), `${theme} heat cell edge vs card`).toBeGreaterThanOrEqual(3);
     const heatEdge = await heat.locator("g.heat-cell rect").first().evaluate((el) => {
       const css = getComputedStyle(el);
       return { width: parseFloat(css.strokeWidth), effect: css.vectorEffect };
@@ -644,12 +726,17 @@ test("ratioBinOf (default ratio scale): bin edges, zero, null; labels are half-o
   expect([1, 2, 3, 4].map((bin) => ratioBinLabel(bin, fine))).toEqual(["under 0.1", "0.1 to under 1", "1 to under 10", "10 or more"]);
 });
 
-test("metric select lists both ratio titles; ratio metric: title, year, legend labels", async ({ page }) => {
+test("metric select lists both ratios (compact text, full title); ratio metric: title, year, legend labels", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/");
-  await expect(page.locator("#world-map-metric option")).toContainText(
-    ["Patent applications by applicant's origin", "Patent applications by filing office",
-      "PCT applications by applicant's origin", RATIO_TITLE.per_million, RATIO_TITLE.per_gdp]);
+  await expect(page.locator("#world-map-metric option")).toHaveText(
+    ["Patent filings by origin", "Patent filings by office", "PCT filings by origin", "Resident filings per million",
+      "Filings per $100bn GDP (PPP)", "PCT filings with a woman inventor", "Women’s share of PCT inventors", "PCT membership"]);
+  await expect(page.locator('#world-map-metric option[value="origin_apps"]')).toHaveAttribute("title", "Patent applications by applicant's origin");
+  await expect(page.locator('#world-map-metric option[value="office_apps"]')).toHaveAttribute("title", "Patent applications by filing office");
+  for (const [value, title] of Object.entries(RATIO_TITLE)) {
+    await expect(page.locator(`#world-map-metric option[value="${value}"]`)).toHaveAttribute("title", title);
+  }
   await page.locator("#world-map-metric").selectOption("per_million");
   await expect(map(page).locator("h2")).toHaveText(`${RATIO_TITLE.per_million}, ${ratioYear("per_million")}`);
   await expect(page).toHaveURL(/metric=per_million/);
@@ -804,7 +891,7 @@ test("ratio card: WDI credit, WIPO source and numerator source; GDP label on per
   await expect(map(page)).toContainText("Population and GDP: World Bank WDI (CC BY 4.0)");
   await expect(map(page)).toContainText(`GDP PPP, constant ${manifest.wdi_denominators.gdp_ppp.gdp_base} international $`);
   await expect(map(page)).toContainText("Source: WIPO Statistics Database");
-  await expect(map(page).locator(".map-credit, .chart-credits, figcaption")).toContainText("Natural Earth");
+  await expect(map(page).locator(".card-details .chart-credit").first()).toContainText("Natural Earth");
 });
 
 test("count metrics keep their legend, labels and 'reported 0' wording", async ({ page }) => {
@@ -956,7 +1043,12 @@ test("metric select lists both shares; a share metric: title says publication ye
   const errors = trackErrors(page);
   await page.goto("/");
   await expect(page.locator("#world-map-metric option")).toContainText(
-    ["PCT applications by applicant's origin", RATIO_TITLE.per_million, RATIO_TITLE.per_gdp, SHARE_TITLE.women_any, SHARE_TITLE.women_share]);
+    ["PCT filings by origin", "Resident filings per million", "Filings per $100bn GDP (PPP)", "PCT filings with a woman inventor",
+      "Women’s share of PCT inventors"]);
+  await expect(page.locator('#world-map-metric option[value="pct_origin"]')).toHaveAttribute("title", "PCT applications by applicant's origin");
+  for (const [value, title] of Object.entries(SHARE_TITLE)) {
+    await expect(page.locator(`#world-map-metric option[value="${value}"]`)).toHaveAttribute("title", title);
+  }
   await page.locator("#world-map-metric").selectOption("women_any");
   const { step, bins } = shareConfig.women_any;
   // the year stays (clamped to the metric's years) when the metric changes, as for the ratios
@@ -1026,7 +1118,7 @@ test("country table of a share metric: share with %, Basis WIPO, source line, ca
   await expect(figureRows(page).filter({ hasText: "Switzerland" }).locator("td").nth(2)).toHaveText(`${value.toFixed(1)}%`);
   await expect(figureRows(page).filter({ hasText: "Switzerland" }).locator("td").nth(3)).toHaveText("WIPO");
   await expect(map(page)).toContainText("Gender is attributed by WIPO (method:");
-  await expect(map(page).locator(".chart-footnote", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
+  await expect(map(page).locator(".chart-footnote:not(.essential)", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
   await expect(map(page)).toContainText("Source: WIPO Statistics Database");
 });
 
@@ -1128,7 +1220,7 @@ test("women_any continent mode: coloured by the computed group value; tooltip an
   for (const group of withUnlisted) {
     const block = groupGender(group.id, "women_any");
     expect(block.members + block.unlisted.length).toBe(group.members.length);
-    const note = map(page).locator(".chart-footnote", { hasText: `${group.label}: “n of m”` });
+    const note = map(page).locator(".chart-footnote:not(.essential)", { hasText: `${group.label}: “n of m”` });
     await expect(note).toContainText(`of the ${block.members} members with PCT publications data`);
     for (const code of block.unlisted) await expect(note).toContainText(`${LABELS.get(code)} (${code})`);
   }
@@ -1139,7 +1231,7 @@ test("the map's left-out members follow the group file's unlisted field, not the
   await patchData(page, "group/africa.json", (file) => { file.gender.women_any.unlisted = ["NG"]; });
   await patchData(page, "map/pct_origin.json", (file) => { delete file.values.KE; });
   await page.goto(`/?metric=women_any&map=continent&year=2020`);
-  const note = map(page).locator(".chart-footnote", { hasText: "Africa: “n of m”" });
+  const note = map(page).locator(".chart-footnote:not(.essential)", { hasText: "Africa: “n of m”" });
   await expect(note).toContainText(`${LABELS.get("NG")} (NG)`);
   await expect(note).not.toContainText(`${LABELS.get("KE")} (KE)`);
 });
@@ -1480,7 +1572,7 @@ test("PCT membership: source line names WIPO's list and its count and status dat
   const wipo: string[] = [];
   page.on("request", (request) => { if (/wipo\.int/.test(request.url())) wipo.push(request.url()); });
   await page.goto("/?metric=pct_member");
-  const line = map(page).locator("figcaption .source-line");
+  const line = map(page).locator(".card-details .source-line");
   await expect(line).toHaveCount(1);
   await expect(line).toHaveText(new RegExp(`^Source: WIPO, PCT Contracting States\\. ${pct.count[lastPct]} States on ${pct.status_on} ` +
     `\\(retrieved ${pct.retrieved}, data version \\S+\\); analysis: Patent Snapshot$`));
@@ -1646,7 +1738,7 @@ for (const theme of config.themes as string[]) {
     await page.goto(`/?theme=${theme}&metric=pct_member`);
     const member = map(page).locator('path[data-bin="member"]').first();
     await expect(member).toBeVisible();
-    const card = await map(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+    const card = await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(contrast(await member.evaluate((el) => getComputedStyle(el).fill), card), `${theme} member fill vs card`).toBeGreaterThanOrEqual(3);
   });
 }

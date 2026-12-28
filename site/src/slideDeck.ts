@@ -1,4 +1,4 @@
-// Slide engine of the wallboard (spec "Conference wallboard") and the dashboard carousel (spec 2a, Carousel): one slide at a
+// Slide engine of the wallboard (spec "Conference wallboard"): one slide at a
 // time in `stage`, each drawn into its own slot. A render token per slide: a stale render (a later slide shown) is disposed,
 // never shown. The timer runs from the slide's start and keeps its remaining time across a pause; a slide not settled at its
 // end counts as failed; every slide failing in a row -> the error screen until one draws. Once per full cycle the manifest is

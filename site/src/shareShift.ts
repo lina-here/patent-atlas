@@ -1,6 +1,7 @@
 // Share-shift card "Who gained and lost ground?": each top origin's change in its share of the world's applications
 // between two years, as a diverging bar chart (gains right of zero, losses left). Every figure is a pipeline field
 // (overview.json `share_shift`): `change_pp` is the difference of the published shares and is displayed, never recomputed.
+import { essentialNote } from "./chartCard";
 import { WORLD_SERIES, type CardBuilder, type CardContent } from "./overview";
 import type { Overview, ShareShiftRow } from "./data";
 import { barChart, barLabelRoom, barValueWidth, readTheme, textWidth, type ChartTheme } from "./charts";
@@ -92,8 +93,8 @@ export function shareShiftCard(overview: Overview): CardBuilder {
           numeric: [false, true, true, true, true],
         },
         footnotes: [
-          ...(unplotted.length > 0 ? [`Not plotted, no data ${block.base_year}: ${unplotted.join(", ")}.`] : []),
-          ...(block.rows.some((row) => row.breaks.length > 0) ? [`${DAGGER} series break inside the period.`] : []),
+          ...(unplotted.length > 0 ? [essentialNote(`Not plotted, no data ${block.base_year}: ${unplotted.join(", ")}.`)] : []),
+          ...(block.rows.some((row) => row.breaks.length > 0) ? [essentialNote(`${DAGGER} series break inside the period.`)] : []),
           ...breakNotes,
           originAbroadNote(overview),
         ],

@@ -1,31 +1,39 @@
-/* Wallboard: office TV screen. Deep night-sea blue, large type and figures, readable across a room. */
+/* Wallboard: office TV screen. Dark's charcoal and pink, large type and figures, readable across a room. */
 :root {
   color-scheme: dark;
 
-  --bg: #0d1f2d;
-  --bg-image: radial-gradient(ellipse at 15% 0%, rgba(92, 200, 216, 0.10), transparent 55%);
+  --bg: #1b1a1f;
+  --bg-image: none;
   --bg-size: 100% 100%;
   --bg-position: 0 0;
-  --surface: #132a3b;
-  --ink: #eaf0f2;
-  --muted: #adbfc9; /* >= 7:1 vs --bg (also at the lightest point of --bg-image) and --surface (conference wallboard readability) */
-  --rule: #2b4558;
-  --rule-strong: #9db2bd;
-  --control-border: var(--rule-strong); /* select/input border: >= 3:1 vs --surface and --bg */
-  --accent: #ff9fbd; /* text and bar: >= 7:1 vs --bg and --surface; chart highlight stays --chart-highlight */
+  --surface: #303035;
+  --ink: #faf8fa;
+  --muted: #cdc9d1; /* >= 7:1 vs --bg and --surface (conference wallboard readability) */
+  --rule: #55525c;
+  --rule-strong: #aaa5ae;
+  --control-border: #aaa5ae; /* select/input border: >= 3:1 vs --surface and --bg */
+  --accent: #ffa3c6; /* text and bar: >= 7:1 vs --bg and --surface; chart highlight stays --chart-highlight */
   --pulse-ink: var(--accent); /* newest-year text: >= 4.5:1 vs --bg */
   --accent-soft: color-mix(in srgb, var(--accent) 50%, transparent); /* pulse ring: follows --accent */
-  --link: #7fd6e3;
+  --link: #ffabcd;
   --link-underline-offset: 0.2em;
-  --link-hover: #eaf0f2;
-  --focus: #ff5a8c;
-  --notice-bg: #132a3b;
-  --notice-ink: #eaf0f2;
-  --notice-rule: #f2b84b;
+  --link-hover: #faf8fa;
+  --focus: #ffb5d1;
+  --notice-bg: #3a2430;
+  --notice-ink: #faf8fa;
+  --notice-rule: #ff9dc3;
   --error-ink: #ffad7a; /* >= 7:1 vs --bg and --surface; a warm hue, apart from --accent (pink) */
-  --pass-ink: #9bd07a;
+  --pass-ink: #9bd5a5;
 
-  --font-display: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", "Noto Sans", system-ui, sans-serif;
+  /* charcoal panel (lead panel, key figures): its text on --panel-bg >= 4.5:1 */
+  --panel-bg: #303035;
+  --panel-ink: #fff;
+  --panel-accent: #ff9dc3;
+  --panel-muted: #e2e1e6;
+  --panel-rule: #717077;
+  --panel-link: #ffbdd7;
+
+  --font-display: "Helvetica Neue", Arial, sans-serif;
   --font-body: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", "Noto Sans", system-ui, sans-serif;
   --font-ui: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", "Noto Sans", system-ui, sans-serif;
   --font-data: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", "Noto Sans", system-ui, sans-serif;
@@ -54,8 +62,10 @@
   --space-5: 2.6rem;
   --space-6: 4rem;
   --measure: 60ch;
+  /* chart notes (spec: Chart notes): the "Notes and sources" summary */
+  --disclosure-min-height: 32px;
+  --weight-disclosure: 400;
   --measure-wide: 64rem;
-  --measure-display: 18em;
   --page-width: 120rem;
   --page-gutter: clamp(1rem, 3vw, 3rem);
   --toc-width: 14rem;
@@ -64,9 +74,6 @@
   --pct-amounts-min: 12em;
   --card-min: 28rem;
   --tile-min: 12rem;
-  --dashboard-key-min: 18rem;
-  --dashboard-stage-height: 48rem;
-  --dashboard-stage-phone-height: 56rem;
 
   --radius: 6px;
   --rule-width: 1px;
@@ -79,12 +86,12 @@
   --card-top-rule: 1px solid var(--rule);
   --card-shadow: none;
 
-  --chart-1: #5cc8d8;
-  --chart-2: #f2b84b;
-  --chart-3: #9bd07a;
-  --chart-4: #b79ceb;
-  --chart-grid: #24394a;
-  --chart-highlight: #ff5a8c;
+  --chart-1: #ff9dc3;
+  --chart-2: #ffa3c6;
+  --chart-3: #8ad5be;
+  --chart-4: #c5acef;
+  --chart-grid: #58555e;
+  --chart-highlight: #fff;
   --chart-height: 21rem;
   --chart-bar-step: 1.85rem;
   --chart-font-size: 0.85rem;
@@ -97,59 +104,180 @@
   --chart-y-ticks: 5;
   --chart-x-tick-gap: 5rem;
   /* continent colours (overview share chart, size vs growth); shape also tells continents apart */
-  --continent-africa: #f2b84b;
-  --continent-asia: #5cc8d8;
-  --continent-europe: #c0a8ed;
-  --continent-latin-america-caribbean: #9bd07a;
-  --continent-northern-america: #f59b9b;
-  --continent-oceania: #b0bec5;
+  --continent-africa: #efc978;
+  --continent-asia: #ffa3c6;
+  --continent-europe: #cdb7f2;
+  --continent-latin-america-caribbean: #9bd5a5;
+  --continent-northern-america: #80cee4;
+  --continent-oceania: #c1bbc9;
   /* treemap: solid plate under the label on the hatched not-attributable rectangle; label ink or surface >= 4.5:1 (wallboard 7:1) */
-  --treemap-residual: #2c4a5f;
+  --treemap-residual: #434149;
   /* treemap continent outline: kept thin so it never hides a small rectangle's fill (a stroke covers half its width on each side) */
   --treemap-band-width: 2px;
   /* full chart text size: the wallboard minimum text size (config wallboard.minTextPx) covers the key numbers too */
   --treemap-key-number-size: 1em;
-  --map-bin-1: #2b5166;
-  --map-bin-2: #2d6474;
-  --map-bin-3: #2f7a86;
-  --map-bin-4: #3a9298;
-  --map-bin-5: #4faba8;
-  --map-bin-6: #78c6b8;
-  --map-bin-7: #b8e6d0;
-  --map-zero: #6b5a33;
-  --map-zero-mark: #e0c982;
+  --map-bin-1: #4c3241;
+  --map-bin-2: #71334e;
+  --map-bin-3: #a33765;
+  --map-bin-4: #cb5083;
+  --map-bin-5: #ed82ac;
+  --map-bin-6: #ffb3cf;
+  --map-bin-7: #ffe1ed;
+  --map-zero: #2a292f;
+  --map-zero-mark: #cdc9d1;
   --map-zero-gap: 5px;
   --map-zero-mark-radius: 1.1px;
-  --map-neutral: #58626b;
-  --map-hatch: #9db2bd;
-  --map-hatch-bg: #132a3b;
+  --map-neutral: #36353b;
+  --map-hatch: #97939e;
+  --map-hatch-bg: #242329;
   /* neutral (no WIPO code / disputed): cross hatch, line >= 3:1 vs --map-neutral; no data: single hatch */
-  --map-neutral-line: #d4dfe4;
+  --map-neutral-line: #aaa5ae;
   --map-hatch-gap: 4px;
   --map-hatch-width: 1.2px;
-  --map-former: #2f2a4d;
-  --map-former-line: #c3b2ec;
+  --map-former: #42394b;
+  --map-former-line: #cec1db;
   /* PCT membership: member fill >= 3:1 vs --surface; non-member dashes >= 3:1 vs their ground */
-  --map-member: #78c6b8;
-  --map-nonmember: #3a2e2a;
-  --map-nonmember-mark: #e0b98a;
+  --map-member: #ffa3c6;
+  --map-nonmember: #2a292f;
+  --map-nonmember-mark: #cdc9d1;
   --map-nonmember-gap: 3px;
   --map-nonmember-mark-height: 1.4px;
   /* shape and heat-cell edge: >= 3:1 vs --surface (WCAG 1.4.11), so light bins and special states keep an edge */
-  --map-edge: #6b8290;
+  --map-edge: #9b939e;
   --map-edge-width: 1px;
-  --map-hover: #ff5a8c;
+  --map-hover: #fff;
   --map-hover-width: 1.6px;
   --map-dot-radius: 3.2px;
-  --map-dot-border: var(--map-edge);
+  --map-dot-border: #9b939e;
   --map-swatch-size: 0.9rem;
   --map-max-height: 70vh;
   --table-max-height: 22rem;
+  --board-backdrop: rgba(0, 0, 0, 0.7); /* board mode below */
 
   --pulse-dot: 0.55em;
   --pulse-ring: 0.8em;
   --pulse-animation: pulse-ring 2.4s ease-out 0.4s 2;
   --rotate-animation: rotate-in 1.2s ease-out;
+  /* shell: header, page titles, intro, kicker, main inputs (this theme scales the Light values from its own sizes) */
+  --control-height: 3rem;
+  --control-height-small: 2.4rem;
+  --size-page-title: var(--size-h1);
+  --tracking-title: var(--tracking-display);
+  --leading-title: var(--leading-tight);
+  --size-intro: var(--size-lede);
+  --size-intro-phone: var(--size-base);
+  --size-xsmall: var(--size-small);
+  --size-tiny: var(--size-small);
+  --tracking-kicker: 0.1em;
+  --weight-brand: var(--weight-display);
+  --weight-nav: 400;
+  --nav-gap: var(--space-4);
+  --nav-target: 2.5rem;
+  --size-brand-phone: var(--size-brand);
+  --size-brand-small: var(--size-brand);
+  /* overview lead (overviewLead.ts): totals panel figures and padding, leading-origins title, sparkline and share bar */
+  --size-lead-figure: var(--size-display);
+  --size-lead-figure-phone: var(--size-h1);
+  --size-index-title: var(--size-h1);
+  --lead-panel-pad: var(--space-5);
+  --spark-width: 7rem;
+  --spark-width-narrow: 5rem;
+  --share-bar-width: 5rem;
+  --share-value-width: 6ch; /* lead share text column: bars line up whatever the digits */
+  --share-bar-height: 0.6rem;
+  /* chart sections, index and cards (.chart-page): sizes follow this theme's type */
+  --size-section: var(--size-h2);
+  --size-section-phone: var(--size-h3);
+  --size-card-note: var(--size-small);
+  --size-card-title-phone: var(--size-h3);
+  --chart-gap-row: var(--space-5);
+  --chart-gap-col: var(--space-5);
+  --chart-index-pad: var(--space-2);
+  --chart-index-space: var(--space-5);
+  --chart-table-height: var(--table-max-height);
+  --control-height-phone: var(--control-height-small);
+  --map-year-width: clamp(120px, 16vw, 280px);
+  --map-label-width: 3.5em;
+  --map-output-width: 3em;
+  /* profiles directory (profilesPage.ts): intro, kind tabs, status line, entry rows */
+  --dir-intro-gap: 24px;
+  --dir-intro-gap-phone: 18px;
+  --dir-intro-pad: 12px 0 34px;
+  --dir-intro-pad-phone: 0 0 18px;
+  --dir-field-pad: 12px 14px;
+  --size-dir-tab: var(--size-lede);
+  --dir-tab-pad: 17px 18px;
+  --dir-tab-pad-narrow: 14px 8px;
+  --dir-tab-pad-phone: 12px 8px;
+  --dir-tab-mark: 4px;
+  --dir-status-margin: 16px 0 28px;
+  --dir-status-margin-phone: 12px 0 20px;
+  --size-dir-heading: var(--size-h2);
+  --size-dir-heading-phone: var(--size-h3);
+  --tracking-dir-heading: var(--tracking-display);
+  --dir-col-gap: 40px;
+  --dir-col-gap-narrow: 22px;
+  --dir-section-gap: 40px;
+  --size-dir-entry: var(--size-base);
+  --dir-entry-pad: 13px 4px;
+  --dir-entry-height: 56px;
+  /* "Jump to a chart" (seriesIndex.ts); chart-page card separators, figure tiles and figure tables */
+  --jump-pad: 14px;
+  --jump-space: 28px;
+  --jump-space-phone: 20px;
+  --jump-button-pad: 9px 18px;
+  --card-rule-pad: 18px;
+  --size-tiles-title: var(--size-h2);
+  --size-tile-value: var(--size-figure);
+  --size-tile-value-phone: var(--size-figure);
+  --tracking-tile-value: -0.035em;
+  --size-tile-group: var(--size-lede);
+  --tile-grid-gap: 16px;
+  --tile-group-gap: 6px;
+  --tile-group-pad: 18px;
+  --tile-panel-pad: 24px;
+  --tile-panel-pad-phone: 18px;
+  --tile-inner-gap: 10px;
+  --tile-inner-gap-phone: 4px;
+  --table-head-pad: 12px 8px;
+  --table-cell-pad: 11px 8px;
+  /* member table of region and continent pages, and its short list on narrow screens */
+  --members-table-height: 560px;
+  --short-height: 540px;
+  --short-pad: 10px 4px;
+  --short-pad-phone: 9px 2px;
+  --short-caption-pad: 10px 0;
+  --size-short: var(--size-small);
+  --size-short-note: var(--size-small);
+  --size-short-phone: var(--size-small);
+  --size-short-note-phone: var(--size-small);
+  /* SMEs page (smePage.ts): share tables and the EPO figure panel */
+  --sme-gap: 28px;
+  --sme-gap-phone: 24px;
+  --sme-title-gap: 6px;
+  --tracking-section: -0.035em;
+  --sme-caption-pad: 12px;
+  --sme-caption-min: 6em;
+  --sme-row-height: 56px;
+  --sme-bar-height: 9px;
+  --epo-gap: 24px;
+  --epo-pad: 20px 24px;
+  --epo-pad-phone: 18px;
+  --epo-margin: 16px 0 26px;
+  --tracking-epo-figure: -0.04em;
+  --epo-link-gap: 6px;
+  --epo-text-gap-phone: 8px;
+  --size-section-title: var(--size-h2);
+  --size-section-title-phone: var(--size-h3);
+  --size-caption-phone: var(--size-small);
+  --size-sme-value: var(--size-base);
+  --size-epo-figure: var(--size-figure);
+  --size-epo-text: var(--size-base);
+  /* women-inventors page: ranking table, closing method note */
+  --ranking-min-width: 540px;
+  --ranking-underline: 3px;
+  --caveat-gap: 36px;
+  --caveat-pad: 16px;
 }
 
 /* One card alone (rotation focus view): type also follows the screen height, so the card fits without scrolling */
@@ -172,13 +300,75 @@
   --chart-font-size: 0.9rem;
   --board-title-size: 1.8rem;
   --board-fine-print: 0.6rem;
+  --board-button-size: var(--size-small);
   --board-gap: var(--space-2);
   --board-controls-offset: var(--space-3);
   --board-progress-height: 0.3rem;
   --board-progress-step: 1s;
   --board-fade: 0.2s;
-  --board-backdrop: rgba(5, 12, 18, 0.78);
+  --board-backdrop: rgba(0, 0, 0, 0.7);
   --board-dialog-width: 40rem;
   --board-checkbox-size: 1em;
   --map-max-height: none;
+  /* reading pages (methods, SMEs): contents column, find box, ruled section boxes */
+  --toc-width-wide: 255px;
+  --toc-rule: 2px solid var(--ink);
+  --toc-pad-top: 16px;
+  --toc-pad-end: 12px;
+  --toc-inset: 60px;
+  --toc-title-gap: 10px;
+  --size-toc-title: 17px;
+  --tracking-toc-title: -0.02em;
+  --toc-link-pad: 9px 6px 9px 0;
+  --toc-focus-offset: -3px;
+  --toc-col-gap: 16px;
+  --toc-stack-gap: 22px;
+  --toc-list-height: 215px;
+  --find-height: 42px;
+  --find-pad: 8px 10px;
+  --match-margin: 8px 0;
+  --expand-gap: 18px;
+  --box-summary-pad: 20px 36px 20px 0;
+  --box-mark-top: 14px;
+  --box-mark-right: 4px;
+  --size-box-mark: 28px;
+  --size-box-title: 24px;
+  --size-box-title-phone: 21px;
+  --tracking-box-title: -0.03em;
+  --box-line-gap: 6px;
+  --size-box-line-phone: 15px;
+  --box-open-gap: 12px;
+  --box-open-pad: 16px;
+  --box-target-pad: 16px;
+  --measure-prose: 78ch;
+  --prose-table-height: 460px;
+  --versions-table-height: 560px;
+  --versions-table-min: 800px;
+  --versions-indent: 16px;
+  --versions-mark-width: 28px;
+  --versions-gap: 12px;
+  --versions-entry-pad: 16px 0;
+  --versions-term-margin: 12px 0 2px;
+  --versions-detail-margin: 0 0 10px;
+  --size-versions-title: 21px;
+  --size-versions-entry: 18px;
+  /* About page: author block, the two columns, the example citation; filled action buttons */
+  --about-row-gap: 14px;
+  --about-section-pad: 22px;
+  --author-pad: 32px;
+  --author-pad-phone: 20px;
+  --author-text-gap: 24px;
+  --author-measure: 16ch;
+  --size-author: 29px;
+  --size-author-phone: 23px;
+  --tracking-author: -0.03em;
+  --tracking-author-label: 0.1em;
+  --cite-margin: 20px 0;
+  --cite-pad: 15px 20px;
+  --action-pad: 9px 18px;
+}
+
+/* the board on a phone: a shorter title and smaller controls leave the chart and the bar their room */
+@media (max-width: 800px) {
+  :root.board-mode { --board-title-size: 1.35rem; --board-button-size: 14px; }
 }

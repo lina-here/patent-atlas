@@ -22,6 +22,24 @@ PAIRS = [
     ("control-border", "bg", 3, "select/input border on the page"),
     ("pulse-ink", "bg", 4.5, ".pulse newest-year text on the page"),
     ("pulse-ink", "surface", 4.5, ".pulse text on a card"),
+    ("ink", "bg", 4.5, "text on the page"),
+    ("ink", "surface", 4.5, "text on a card or control"),
+    ("muted", "bg", 4.5, "secondary text on the page"),
+    ("muted", "surface", 4.5, "secondary text on a card"),
+    ("link", "bg", 4.5, "links on the page"),
+    ("link", "surface", 4.5, "links on a card"),
+    ("accent", "bg", 4.5, "accent text on the page"),
+    ("accent", "surface", 4.5, "accent text on a card"),
+    ("notice-ink", "notice-bg", 4.5, "notice text"),
+    ("error-ink", "bg", 4.5, "error text"),
+    ("pass-ink", "bg", 4.5, "passed check text"),
+    ("panel-ink", "panel-bg", 4.5, "charcoal panel text"),
+    ("panel-accent", "panel-bg", 4.5, "charcoal panel accent text"),
+    ("panel-muted", "panel-bg", 4.5, "charcoal panel secondary text"),
+    ("panel-link", "panel-bg", 4.5, "charcoal panel links"),
+    ("chart-1", "surface", 3, "first chart series vs card"),
+    ("chart-highlight", "surface", 3, "highlighted mark vs card"),
+    ("focus", "bg", 3, "focus ring on the page"),
 ]
 
 
@@ -37,6 +55,8 @@ def colour(value: str, table: dict[str, str]) -> tuple[tuple[float, float, float
         assert name not in seen, f"var loop at {name}"
         seen.add(name)
         value = table[name]
+    if value == "transparent":
+        return (0, 0, 0), 0.0
     if value.startswith("#"):
         digits = value[1:]
         if len(digits) == 3:
@@ -67,7 +87,7 @@ def ratio(a, b) -> float:
 
 
 def test_four_themes():
-    assert THEMES == ["atlas", "embed", "paper", "wallboard"]
+    assert THEMES == ["atlas", "dark", "embed", "wallboard"]
 
 
 @pytest.mark.parametrize("theme", THEMES)

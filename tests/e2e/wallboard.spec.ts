@@ -346,6 +346,7 @@ test("bar: the slide's own credits (a per-GDP slide names World Bank WDI), data 
   await expect(bar).toContainText(`Data version ${manifest.version}`);
   await expect(bar).toContainText(config.siteName);
   await expect(page.locator(".board-disclaimer")).toHaveText(DISCLAIMER);
+  await expect(page.locator(".board-independence")).toHaveText(`${config.siteName} is independent and not affiliated with or endorsed by WIPO.`);
   await page.keyboard.press(pressName(keysFor("next")[0].key));
   await ready(page, perGdp.id);
   await expect(page.locator(".board-label")).toHaveText(perGdp.label);
@@ -365,6 +366,40 @@ test("bar: a PCT membership slide names WIPO's PCT list with its count and statu
     `Source: WIPO, PCT Contracting States (${pct.count[pct.last_year]} States on ${pct.status_on})`);
   await expect(page.locator(".board-disclaimer")).toHaveText(DISCLAIMER);
   expect(errors).toEqual([]);
+});
+
+test("a series break folds under one line, and opens from the keyboard without pausing the board", async ({ page }) => {
+  const errors = trackErrors(page);
+  const entry = readJson("site/data/overview.json").series_breaks[0];
+  await openBoard(page);
+  const note = slot(page).locator("details.board-break");
+  await expect(note.locator("summary")).toHaveText(`${entry.label} · ${entry.year} series break`);
+  await expect(note.locator("p")).toBeHidden();
+  await note.locator("summary").press("Enter");
+  await expect(note).toHaveAttribute("open", "");
+  await expect(note.locator("p")).toContainText(entry.note);
+  await expect(page.locator(".board-paused")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test.describe("portrait phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("a slide with a series break scrolls by wheel: the closed line below the stage is reached, then the opened note", async ({ page }) => {
+    const errors = trackErrors(page);
+    await openBoard(page, "&slides=continent-share", "continent-share");
+    const note = slot(page).locator("details.board-break");
+    const box = await page.locator(".board-stage").boundingBox();
+    if (!box) throw new Error("no stage");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 2000);
+    await expect(note.locator("summary")).toBeInViewport({ ratio: 0.9 }); // below the stage until scrolled: ratio 0
+    await note.locator("summary").click();
+    await expect(note).toHaveAttribute("open", "");
+    await page.mouse.wheel(0, 2000);
+    await expect(note.locator("p")).toBeInViewport();
+    expect(errors).toEqual([]);
+  });
 });
 
 test("?slides= keeps the order given, drops duplicates and unknown ids with a notice; all unknown -> every slide", async ({ page }) => {
@@ -447,6 +482,14 @@ test("manifest.json failing at start: the error screen retries each fetch timeou
   await ready(page, slides[0].id);
   expect(manifestRequests).toBe(2);
   await expect(page.locator(".notice-error")).toHaveCount(0);
+});
+
+test("an unexpected error at start: the error screen carries the disclaimer (the board has no footer)", async ({ page }) => {
+  await page.route("**/data/manifest.json", (route) => route.fulfill({ contentType: "application/json", body: "null" }));
+  await page.goto("/?view=wallboard");
+  await expect(page.locator(".notice-error")).toBeVisible();
+  await expect(page.locator("#site-footer")).toHaveCount(0);
+  await expect(page.locator("#app .disclaimer")).toHaveText(DISCLAIMER);
 });
 
 test("config.json failing at start: the error screen retries each default fetch timeout; the board starts when it serves (final review I1)", async ({ page }) => {
@@ -654,11 +697,8 @@ test("an invalid ?rotate= on the board: a notice, the configured interval", asyn
   await at(page, 2, slides.length);
 });
 
-test("config: treemap and share-shift are wallboard slides; the dashboard carousel does not rotate them", () => {
-  for (const id of ["treemap", "share-shift"]) {
-    expect(slides.find((slide) => slide.id === id)?.params, id).toBe(`chart=${id}`);
-    expect(config.dashboard.slides, id).not.toContain(id);
-  }
+test("config: treemap and share-shift are wallboard slides", () => {
+  for (const id of ["treemap", "share-shift"]) expect(slides.find((slide) => slide.id === id)?.params, id).toBe(`chart=${id}`);
 });
 
 const TV_SIZES = [
@@ -1033,7 +1073,7 @@ test("methods page: the Wallboard section lists the key table and describes both
 });
 
 test("footer link 'Conference wallboard' on every page with a footer", async ({ page }) => {
-  for (const path of ["/", "/methods.html", "/about.html", "/?view=releases", "/?view=women-inventors", "/?country=CH&theme=paper"]) {
+  for (const path of ["/", "/methods.html", "/about.html", "/?view=women-inventors", "/?country=CH&theme=dark"]) {
     await page.goto(path);
     const link = page.locator("footer").getByRole("link", { name: "Conference wallboard" });
     await expect(link, path).toHaveCount(1);
@@ -1073,9 +1113,9 @@ test.describe("readability at 1920x1080", () => {
             .map((element) => ({ text: element.textContent!.trim().slice(0, 40), size: rendered(element) }));
         return {
           stage: withText(document.querySelector(".board-stage")!, "script, style, .visually-hidden"),
-          bar: withText(document.querySelector(".board-bar")!, ".board-label, .board-disclaimer"),
+          bar: withText(document.querySelector(".board-bar")!, ".board-label, .board-fine"),
           label: rendered(document.querySelector(".board-label")!),
-          fine: rendered(document.querySelector(".board-disclaimer")!),
+          fine: Math.min(...[...document.querySelectorAll(".board-fine > span")].map(rendered)),
         };
       });
       const small = (list: { text: string; size: number }[], minimum: number) =>
@@ -1103,7 +1143,7 @@ test.describe("readability at 1920x1080", () => {
     }
   });
 
-  test("text, muted, accent and error colours keep the minimum contrast on the background (also at its gradient peak) and the surface; error and accent differ; the pulse ring follows the accent", async ({ page }) => {
+  test("text, muted, accent and error colours keep the minimum contrast on the background and the surface; error and accent differ; the pulse ring follows the accent", async ({ page }) => {
     await openBoard(page);
     const colours = await page.evaluate((tokens) => {
       // computed colours: a probe element resolves each token (and any token it refers to) to rgb()
@@ -1117,12 +1157,9 @@ test.describe("readability at 1920x1080", () => {
         return computed.startsWith("color(srgb") ? [...numbers.slice(0, 3).map((value) => value * 255), numbers[3] ?? 1] : numbers;
       };
       const bg = resolve("--bg", "backgroundColor").slice(0, 3);
-      // the board's gradient is lightest at its centre: its first rgba() stop blended over --bg
-      const stop = getComputedStyle(document.documentElement).getPropertyValue("--bg-image").match(/rgba\(([^)]+)\)/)?.[1].split(",").map(Number);
-      const peak = stop ? bg.map((channel, index) => channel * (1 - stop[3]) + stop[index] * stop[3]) : null;
       const result = {
         foregrounds: Object.fromEntries(tokens.map((token) => [token, resolve(token, "color").slice(0, 3)])),
-        backgrounds: { "--bg": bg, "--surface": resolve("--surface", "backgroundColor").slice(0, 3), ...(peak ? { "--bg-image peak": peak } : {}) },
+        backgrounds: { "--bg": bg, "--surface": resolve("--surface", "backgroundColor").slice(0, 3) },
         ring: resolve("--accent-soft", "backgroundColor"),
         accent: resolve("--accent", "color").slice(0, 3),
       };
@@ -1148,7 +1185,6 @@ test.describe("readability at 1920x1080", () => {
     };
     const colourDifference = (a: number[], b: number[]): number => Math.hypot(...lab(a).map((value, index) => value - lab(b)[index]));
     expect(Object.keys(colours.foregrounds).sort()).toEqual(["--accent", "--error-ink", "--ink", "--muted"]); // the spec's four
-    expect(Object.keys(colours.backgrounds)).toContain("--bg-image peak"); // the gradient is part of the claim
     for (const [foreground, rgb] of Object.entries(colours.foregrounds)) {
       for (const [background, backgroundRgb] of Object.entries(colours.backgrounds)) {
         expect.soft(ratio(rgb, backgroundRgb), `${foreground} on ${background}`).toBeGreaterThanOrEqual(BOARD_MIN_CONTRAST);

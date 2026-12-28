@@ -1,4 +1,4 @@
-// SMEs and patents page (`?view=smes`) and the dashboard's SMEs panel. Every fact, figure, label, date and link is read
+// SMEs and patents page (`?view=smes`). Every fact, figure, label, date and link is read
 // from sme/policies.json (hand-curated from the offices' and WIPO's own pages; data.ts SmePolicies); nothing is typed
 // here, and the only computed figures are the other-offices counts (data list lengths). Offices in data order, never
 // ranked; the two share sources shown apart, never on one chart. Layout: a contents list (sidebar on wide screens), then
@@ -7,19 +7,15 @@ import {
   loadJson, type Config, type SmeFeeReduction, type SmeOffice, type SmeOtherOffice, type SmeOtherOffices, type SmeOtherReduction,
   type SmeGuideCited, type SmePct, type SmePctAmounts, type SmePctAuthority, type SmePctFee, type SmePctInternational, type SmePctNational, type SmePolicies, type SmeShare,
 } from "./data";
-import { listenForBoxes } from "./boxes";
+import { hashId, listenForBoxes } from "./boxes";
 import { h, type Child } from "./dom";
-import { pageLink, viewLink, type Params } from "./params";
+import { pageLink, type Params } from "./params";
 
 /** `?view=` value of the page (params.ts VIEWS). */
 export const SME_VIEW = "smes";
 const POLICIES_PATH = "sme/policies.json";
-/** The dashboard panel's figure: this row of this share (EPO, applications by applicant category). */
-export const SME_TILE_SHARE = "epo_applicant_category";
-export const SME_TILE_ROW = "Individual inventors and SMEs";
 export const SME_TITLE = "SMEs and patents";
 const FEES_TITLE = "Fee reductions for SMEs at the IP5 offices";
-const COMPARE_TEXT = "Compare SME fee reductions at the IP5 offices";
 /** Sources named on the methods page, which reads no data file; e2e smes.spec checks them against policies.json
  * (`other_offices.source_index_url`, `pct.pct_wide_sme.source_url`). */
 export const PCT_GUIDE_URL = "https://www.wipo.int/en/web/pct-system/guide/index";
@@ -164,9 +160,12 @@ function feesSection(offices: SmeOffice[]): HTMLElement {
 }
 
 function shareBlock(share: SmeShare): HTMLElement {
+  const definitionId = `scope-${share.id}`;
+  // the year is added only where the scope does not already name it
+  const caption = share.scope.includes(String(share.year)) ? share.scope : `${share.scope} (${share.year})`;
   return h("div", { class: "card sme-share", "data-share": share.id },
-    h("table", { class: "data-table sme-share-table" },
-      h("caption", {}, `${share.scope} (${share.year})`),
+    h("table", { class: "data-table sme-share-table", ...(share.definition ? { "aria-describedby": definitionId } : {}) },
+      h("caption", {}, caption),
       h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Applicants"), h("th", { scope: "col", class: "num" }, "Share of applications"))),
       h("tbody", {}, list(share.rows).map((row) => {
         const fill = h("span", { class: "sme-bar-fill" });
@@ -177,13 +176,29 @@ function shareBlock(share: SmeShare): HTMLElement {
             h("span", { class: "sme-share-value" }, percent(row.pct)),
             h("span", { class: "sme-bar", "aria-hidden": "true" }, fill)));
       }))),
+    share.definition ? h("p", { class: "sme-share-note", id: definitionId }, share.definition) : null,
     share.note ? h("p", { class: "sme-share-note" }, share.note) : null,
     h("p", { class: "source-line sme-share-source" }, "Source: ", h("a", { href: share.url, rel: "noopener" }, share.citation), `, ${share.page}.`));
+}
+
+const EPO_SHARE_ID = "epo_applicant_category";
+const EPO_SME_ROW = "Individual inventors and SMEs";
+
+/** The EPO sample's individual-inventor and SME share, in view above the tables. No row: no panel, never a 0. */
+function epoFact(shares: SmeShare[]): HTMLElement | null {
+  const share = shares.find((item) => item.id === EPO_SHARE_ID);
+  const row = list(share?.rows).find((item) => item.label === EPO_SME_ROW);
+  if (!share || typeof row?.pct !== "number") return null;
+  return h("div", { class: "epo-fact" },
+    h("b", {}, percent(row.pct)),
+    h("p", {}, `of applications in the EPO’s ${share.year} sample came from individual inventors and SMEs in European Patent Organisation member states.`,
+      h("a", { href: share.url, rel: "noopener" }, `Source: ${share.citation}, ${share.page}`)));
 }
 
 function sharesSection(shares: SmeShare[]): HTMLElement {
   return smeSection("sme-shares", "Who files", null, [
     h("p", { class: "sme-intro" }, "Each source counts different applications, so each is shown on its own."),
+    epoFact(shares),
     h("div", { class: "sme-shares" }, shares.map(shareBlock))]);
 }
 
@@ -517,19 +532,37 @@ function joinNames(names: string[]): string {
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
+/** A contents link moves focus into the section it opens: the box's summary, else the heading. Set after the browser's own
+ * move to the fragment, which would drop it. */
+function focusOnContentsClick(contents: HTMLElement): void {
+  contents.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return; // a modified click opens elsewhere
+    const section = document.getElementById(hashId(link.getAttribute("href") ?? "#"));
+    const target = section?.querySelector<HTMLElement>(":scope > details > summary, :scope > h2");
+    if (!target) return;
+    if (target.tagName === "H2") target.tabIndex = -1;
+    setTimeout(() => target.focus({ preventScroll: true }));
+  });
+}
+
 /** Renders the SMEs page into `el`. */
 export async function renderSmePage(el: HTMLElement, ctx: SmeContext): Promise<void> {
   document.title = `${SME_TITLE} – ${ctx.cfg.siteName}`;
   const loaded = await loadPolicies();
   const policies = loaded instanceof Error ? null : loaded;
   const offices = list(policies?.offices);
+  const scope = [
+    offices.length ? `IP5 is the forum in which the five largest intellectual property offices work together: ${joinNames(offices.map((office) => office.short))}.` : "",
+    policies ? `Every fact links to the page it comes from; all were checked on ${policies.checked_on}.` : "",
+  ].filter(Boolean).join(" ");
   const header = h("header", { class: "page-intro" },
+    h("p", { class: "kicker" }, "Office policies"),
     h("h1", {}, SME_TITLE),
     h("p", { class: "lede" },
       "What patent offices offer small and medium-sized enterprises (SMEs) and individual inventors, from fee reductions along the PCT route to ",
-      "other support, with published figures on who files patent applications; each office defines SMEs its own way. ",
-      offices.length ? `IP5 is the forum in which the five largest intellectual property offices work together: ${joinNames(offices.map((office) => office.short))}. ` : "",
-      policies ? `Every fact links to the page it comes from; all were checked on ${policies.checked_on}.` : ""));
+      "other support, with published figures on who files patent applications; each office defines SMEs its own way."),
+    scope ? h("p", { class: "scope" }, scope) : null);
   if (!policies) {
     el.replaceChildren(header, h("p", { class: "notice sme-missing" }, `The SMEs data could not be loaded: ${(loaded as Error).message}`));
     return;
@@ -547,6 +580,7 @@ export async function renderSmePage(el: HTMLElement, ctx: SmeContext): Promise<v
   const contents = h("nav", { class: "toc sme-toc", id: TOC_ID, "aria-label": "On this page" },
     h("p", { class: "toc-title", "aria-hidden": "true" }, "On this page"),
     h("ul", {}, sections.map((section) => h("li", {}, h("a", { href: `#${section.id}` }, section.querySelector("h2")?.textContent ?? section.id)))));
+  focusOnContentsClick(contents);
   el.replaceChildren(header,
     h("div", { class: "sme-layout" },
       contents,
@@ -556,34 +590,4 @@ export async function renderSmePage(el: HTMLElement, ctx: SmeContext): Promise<v
           `Fees and rules change, so the office's own page is the reference. Everything here was checked on ${policies.checked_on}. `,
           "Sources and method: ", h("a", { href: methodsLink }, "SMEs and patents on the methods page"), "."))));
   listenForBoxes(el);
-}
-
-/** The dashboard's SMEs panel (its own row, not a chart card): the EPO share row with its scope, year and source, and a
- * link to the page. Filled when the file loads; a load failure reads "–" with its reason, the other tiles unaffected. */
-export function smePanel(cfg: Config, params: Params): { element: HTMLElement; ready: Promise<void> } {
-  const figure = h("dl", { class: "tiles key-figures" });
-  const details = h("div", { class: "sme-tile-details" });
-  const element = h("section", { class: "card dashboard-sme", "aria-labelledby": "dashboard-sme-title" },
-    h("h2", { id: "dashboard-sme-title" }, SME_TITLE),
-    figure, details,
-    h("p", { class: "chart-link sme-tile-link" }, h("a", { href: viewLink(cfg, params, SME_VIEW) }, COMPARE_TEXT)));
-  const tile = (label: string, value: string, reason?: string) => h("div", { class: "tile", "data-figure": "sme-share" },
-    h("dt", { class: "tile-label" }, label), h("dd", { class: "tile-value" }, value), reason ? h("dd", { class: "tile-reason" }, reason) : null);
-  const ready = loadPolicies().then((loaded) => {
-    if (loaded instanceof Error) {
-      figure.replaceChildren(tile(SME_TILE_ROW, "–", `The SMEs data could not be loaded: ${loaded.message}`));
-      return;
-    }
-    const share = list(loaded.shares).find((item) => item.id === SME_TILE_SHARE);
-    const row = share && list(share.rows).find((item) => item.label === SME_TILE_ROW);
-    if (!share || !row) {
-      figure.replaceChildren(tile(SME_TILE_ROW, "–", "This figure is not in the SMEs data."));
-      return;
-    }
-    figure.replaceChildren(tile(row.label, percent(row.pct)));
-    details.replaceChildren(
-      h("p", { class: "chart-note sme-tile-scope" }, `${share.scope} (${share.year})`),
-      h("p", { class: "source-line sme-tile-source" }, "Source: ", h("a", { href: share.url, rel: "noopener" }, share.citation), "."));
-  });
-  return { element, ready };
 }

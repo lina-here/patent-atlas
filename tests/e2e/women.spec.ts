@@ -52,12 +52,29 @@ test("page: three chart cards and the caveat with WIPO's method note", async ({ 
   await expect(caveat).toContainText("Gender is attributed by WIPO");
   await expect(caveat).toContainText("publication year");
   await expect(caveat).toContainText(method.method_note.citation);
+  await expect(page.locator(".page-intro .kicker")).toHaveText("PCT research");
+  await expect(page.locator(".page-intro .lede")).toContainText("publication year");
+  await expect(caveat).toHaveCount(1);
+  await expect(page.locator("#app > .women-caveat:last-child")).toHaveCount(1);
+  await expect(page.locator(".series-index option")).toHaveCount(IDS.length);
   for (const id of IDS) {
     const card = page.locator(`.chart-card[data-chart="${id}"]`);
-    await expect(card.locator(".chart-footnote", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
+    await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
     await expect(card.locator(".source-line").first()).toContainText("Source: WIPO Statistics Database (release ");
   }
   expect(errors).toEqual([]);
+});
+
+test("?rotate= in the address starts the rotation, no notice, no jump-to-chart selector; an invalid one keeps the selector", async ({ page }) => {
+  await page.goto("/?view=women-inventors&rotate=600");
+  await expect(page.locator(".chart-card")).toHaveCount(IDS.length);
+  await expect(page.locator(".rotation-status")).toBeVisible();
+  await expect(page.locator(".notice")).toHaveCount(0);
+  await expect(page.locator(".series-index")).toHaveCount(0);
+  await page.goto("/?view=women-inventors&rotate=abc");
+  await expect(page.locator(".chart-card")).toHaveCount(IDS.length);
+  await expect(page.locator("#notices")).toContainText("Invalid rotate: abc");
+  await expect(page.locator(".series-index")).toBeVisible();
 });
 
 test("world trend: two charts, one measure each; values equal overview.json", async ({ page }) => {
@@ -189,7 +206,7 @@ test("ranking note does not call the publications the base of the shares; the me
   await expect(card.locator(".chart-note")).toContainText("the PCT Yearly Review 2026 does not state the denominator");
   await expect(card.locator(".chart-note")).not.toContainText("base of both");
   for (const id of IDS) {
-    await expect(page.locator(`.chart-card[data-chart="${id}"] .chart-footnote`, { hasText: method.method_note.url })).toHaveCount(1);
+    await expect(page.locator(`.chart-card[data-chart="${id}"] .chart-footnote:not(.essential)`, { hasText: method.method_note.url })).toHaveCount(1);
   }
 });
 
@@ -203,7 +220,7 @@ test("a footnote names the newer year when the two measures' last years differ",
   await page.goto("/?view=women-inventors");
   const card = page.locator('.chart-card[data-chart="women-ranking"]');
   await expect(card.locator("h2")).toContainText(rankYear);
-  await expect(card.locator(".chart-footnote", { hasText: `${MEASURES.women_any} also has ${Number(rankYear) + 1}` })).toHaveCount(1);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: `${MEASURES.women_any} also has ${Number(rankYear) + 1}` })).toHaveCount(1);
 });
 
 test("the trend charts redraw when the window resizes", async ({ page }) => {
@@ -222,7 +239,7 @@ test("an unknown country beside the view: no claim that a country page is shown"
   await page.goto("/?view=women-inventors&country=XX");
   await expect(page.locator("#notices")).toContainText("Unknown country: XX");
   await expect(page.locator("#notices")).not.toContainText("page only");
-  await expect(page.locator("h1")).toHaveText("Patent applications around the world");
+  await expect(page.locator(".hero h2")).toHaveText("Patent applications around the world");
 });
 
 test("an embed with a stray country: its full-page link keeps the women chart, not the country", async ({ page }) => {
@@ -245,7 +262,7 @@ test("the trend's y-axis ticks carry a percent sign", async ({ page }) => {
 test("unknown view: notice, overview shown", async ({ page }) => {
   await page.goto("/?view=bogus");
   await expect(page.locator("#notices")).toContainText("Unknown view: bogus");
-  await expect(page.locator("h1")).toHaveText("Patent applications around the world");
+  await expect(page.locator(".hero h2")).toHaveText("Patent applications around the world");
   await expect(page.locator('.chart-card[data-chart="women-ranking"]')).toHaveCount(0);
 });
 
@@ -283,8 +300,8 @@ for (const id of IDS) {
     await expect(card).toHaveCount(1);
     await expect(card).toHaveAttribute("data-chart", id);
     await expect(page.locator(".source-line").first()).toContainText(`retrieved ${manifest.retrieved}`);
-    await expect(page.locator(".chart-footnote", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
-    await expect(page.locator(".chart-footnote").last()).toContainText(method.method_note.citation);
+    await expect(page.locator(".chart-footnote:not(.essential)", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
+    await expect(page.locator(".chart-footnote:not(.essential)").last()).toContainText(method.method_note.citation);
     const link = page.locator(".chart-link a");
     await expect(link).toHaveAttribute("href", /view=women-inventors/);
     await expect(link).toHaveAttribute("href", new RegExp(`chart=${id}`));
@@ -428,8 +445,8 @@ test("country card: a country with no value in any year shows one line, no tiles
   await expect(card.locator(".women-none")).toHaveText(`WIPO publishes no women-inventor share for ${none.label}`);
   await expect(card.locator(".tile")).toHaveCount(0);
   await expect(card.locator(".chart-figure svg")).toHaveCount(0);
-  await expect(card.locator(".chart-footnote", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
-  await expect(card.locator(".chart-footnote", { hasText: method.method_note.url })).toHaveCount(1);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: method.method_note.url })).toHaveCount(1);
 });
 
 test("country card: a country with values in few years keeps WIPO's other years and says why the rest are missing", async ({ page }) => {
@@ -482,8 +499,8 @@ test("country card: the one-line card has no chart note, gap footnote or table o
   await page.goto(`/?country=${none.code}`);
   const card = page.locator(`.chart-card[data-chart="${ENTITY_CARD}"]`);
   await expect(card.locator(".chart-note")).toHaveCount(0);
-  await expect(card.locator(".chart-footnote")).toHaveCount(2); // the caveat and WIPO's method note only
-  await expect(card.locator(".chart-footnote", { hasText: "gap in a line" })).toHaveCount(0);
+  await expect(card.locator(".chart-footnote:not(.essential)")).toHaveCount(2); // the caveat and WIPO's method note only
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "gap in a line" })).toHaveCount(0);
   await expect(card.locator(".chart-query")).toHaveCount(2); // its own two queries, no region or World
   const rows = await figureRows(card);
   expect(rows).toHaveLength(2);
@@ -493,13 +510,13 @@ test("group card: n of m names the members with PCT publications data, and any l
   const europe = group("europe");
   expect(europe.gender.women_any.unlisted).toEqual(["GG"]);
   await page.goto("/?continent=europe");
-  const note = page.locator(`.chart-card[data-chart="${GROUP_CARD}"] .chart-footnote`, { hasText: "n of m members" });
+  const note = page.locator(`.chart-card[data-chart="${GROUP_CARD}"] .chart-footnote:not(.essential)`, { hasText: "n of m members" });
   await expect(note).toContainText(`of the ${europe.gender.women_any.members} members with PCT publications data`);
   await expect(note).toContainText("without PCT publications data: Guernsey (GG) (45 members in all)");
   // the country page names the left-out member of its region the same way
   await page.goto("/?country=SE");
   expect(groups.find((item) => item.kind === "region" && item.members.includes("SE"))?.id).toBe("154");
-  await expect(page.locator(`.chart-card[data-chart="${ENTITY_CARD}"] .chart-footnote`, { hasText: "n of m members" }))
+  await expect(page.locator(`.chart-card[data-chart="${ENTITY_CARD}"] .chart-footnote:not(.essential)`, { hasText: "n of m members" }))
     .toContainText("without PCT publications data: Guernsey (GG) (11 members in all)");
 });
 
@@ -546,11 +563,11 @@ test("group not-computable years carry their reason in the Note column", async (
 test("country card: caveat and WIPO's method note, on the page and in the embed", async ({ page }) => {
   await page.goto("/?country=CH");
   const card = page.locator(`.chart-card[data-chart="${ENTITY_CARD}"]`);
-  await expect(card.locator(".chart-footnote", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
-  await expect(card.locator(".chart-footnote", { hasText: method.method_note.url })).toHaveCount(1);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: method.method_note.url })).toHaveCount(1);
   await page.goto(`/embed.html?chart=${ENTITY_CARD}&country=CH&theme=embed`);
   await expect(page.locator(".chart-card")).toHaveAttribute("data-chart", ENTITY_CARD);
-  await expect(page.locator(".chart-footnote", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
+  await expect(page.locator(".chart-footnote:not(.essential)", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
   await expect(page.locator(".source-line").first()).toContainText(`retrieved ${manifest.retrieved}`);
   await expect(page.locator('.tile[data-measure="women_any"] .tile-value')).toHaveText(share(CHE.gender.women_any.value[lastYear("women_any")]));
   await expect(page.locator(".chart-link a")).toHaveAttribute("href", new RegExp(`chart=${ENTITY_CARD}`));
@@ -580,8 +597,8 @@ test("region card: group women_any with n of m and coverage, women_share not com
   await expect(shareTile.locator(".tile-basis")).toContainText("not computable (WIPO publishes no inventor counts)");
   await expect(card.locator(".women-none")).toContainText("not computable");
   await expect(card.locator(".chart-figure svg")).toHaveCount(1);
-  await expect(card.locator(".chart-footnote", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
-  await expect(card.locator(".chart-footnote", { hasText: method.method_note.url })).toHaveCount(1);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: method.method_note.url })).toHaveCount(1);
   const rows = await figureRows(card);
   for (const row of rows) {
     const key = row[0];
@@ -604,8 +621,8 @@ test("continent card: WIPO's printed 2025 women_share is labelled WIPO and cited
   await expect(tile.locator(".tile-value")).toHaveText(share(europe.gender.women_share.value[lastYear("women_share")]));
   await expect(tile.locator(".tile-basis")).toContainText(`${GENDER_BASIS.wipo}, printed (figure ${printed.figure}`);
   await expect(tile.locator(".tile-basis")).not.toContainText("computed");
-  await expect(card.locator(".chart-footnote", { hasText: printed.page })).toHaveCount(1);
-  await expect(card.locator(".chart-footnote", { hasText: printed.page })).toContainText(printed.citation);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: printed.page })).toHaveCount(1);
+  await expect(card.locator(".chart-footnote:not(.essential)", { hasText: printed.page })).toContainText(printed.citation);
   const rows = await figureRows(card);
   const wipoRow = rows.find((row) => row[0] === wipoYear)!;
   expect(wipoRow[5]).toBe(share(europe.gender.women_share.value[wipoYear]));
@@ -647,7 +664,7 @@ for (const [name, query] of [["region", "region=155"], ["continent", "continent=
     await expect(page.locator(".chart-card")).toHaveAttribute("data-chart", GROUP_CARD);
     await expect(page.locator(".chart-figure svg").first()).toBeVisible();
     await expect(page.locator(".source-line").first()).toContainText(`retrieved ${manifest.retrieved}`);
-    await expect(page.locator(".chart-footnote", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
+    await expect(page.locator(".chart-footnote:not(.essential)", { hasText: "Gender is attributed by WIPO" })).toHaveCount(1);
     await expect(page.locator(".chart-link a")).toHaveAttribute("href", new RegExp(`chart=${GROUP_CARD}`));
     expect(errors).toEqual([]);
   });
@@ -670,7 +687,7 @@ test("left-out members come from the group file's unlisted field, not from the P
     await route.fulfill({ json: file });
   });
   await page.goto("/?continent=europe");
-  const note = page.locator(`.chart-card[data-chart="${GROUP_CARD}"] .chart-footnote`, { hasText: "n of m members" });
+  const note = page.locator(`.chart-card[data-chart="${GROUP_CARD}"] .chart-footnote:not(.essential)`, { hasText: "n of m members" });
   await expect(note).toContainText("without PCT publications data: Switzerland (CH) (45 members in all)");
   await expect(note).not.toContainText("Guernsey");
   await expect(note).not.toContainText("Sweden");

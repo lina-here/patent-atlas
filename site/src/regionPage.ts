@@ -5,7 +5,7 @@
 // (map.ts `groupPageTarget`). "m" = the members WIPO lists for the series (pipeline/groups.py `listed_members`); a member
 // WIPO does not list (Guernsey: office series only) is named under the card, never counted as not reporting.
 import { MAP_SERIES, type Atlas, type GroupItem, type GroupNullReason, type GroupSeries } from "./atlas";
-import { dataTable, type CardContext, type ChartTable, type TableCell } from "./chartCard";
+import { cellContent, dataTable, distinctNotes, essentialNote, type CardContext, type ChartTable, type TableCell } from "./chartCard";
 import { lineChart, type LinePoint } from "./charts";
 import type { Config, Overview, RatioId, SeriesId, SourceBlock } from "./data";
 import { formatCount, h } from "./dom";
@@ -19,6 +19,7 @@ import { renderCards, yearRanges, type CardBuilder, type CardContent } from "./o
 import { addressParams, echoValue, withParams, type Params } from "./params";
 import { renderPicker } from "./picker";
 import { RATIO_BASIS_LABEL, RATIO_SHORT, formatRatio, gdpBasisLabel, isWipoRatio, ratioNullText, shownRatios, wdiCredit, worldBasisText } from "./ratioText";
+import { renderSeriesIndex } from "./seriesIndex";
 import { themeLoaded } from "./theme";
 
 export type GroupPageContext = EntityPageContext & { atlas: Atlas };
@@ -29,6 +30,8 @@ export const GROUP_SCALE_CARD_ID = "group-scale";
 export const GROUP_CARD_IDS: string[] = [GROUP_MEMBERS_CARD_ID, ...Object.values(SERIES_CARD_IDS), GROUP_SCALE_CARD_ID, GROUP_WOMEN_CARD_ID, MAP_CARD_ID];
 
 const KIND_TITLE: Record<GroupKind, string> = { region: "Region", continent: "Continent" };
+/** Column headers of the narrow-screen member table; the full series name is each header's label. */
+const SHORT_SERIES: Record<SeriesId, string> = { origin_apps: "Origin", office_apps: "Office", pct_origin: "PCT" };
 const TOTAL_LINE = { wipo_total: "WIPO regional total", member_sum: "Sum of member countries" } as const;
 
 /** Label of the cross-check line and column: names the non-member codes WIPO counts in its total and the sum adds
@@ -200,7 +203,7 @@ function totalsCard(atlas: Atlas, overview: Overview, group: GroupItem, series: 
         ...(former ? [former] : []),
         ...(check ? [check.note] : []),
         ...(series === "origin_apps" ? [originAbroadNote(overview)] : []),
-        ...(series === "pct_origin" ? [PCT_LATE_FILINGS] : []),
+        ...(series === "pct_origin" ? [essentialNote(PCT_LATE_FILINGS)] : []),
         ...seriesBreakNotes(overview, { group: group.id, series, first, last }),
       ];
       return {
@@ -254,11 +257,11 @@ function scaleCard(atlas: Atlas, overview: Overview, group: GroupItem, ctx: Card
       const source = distinctSources(shown.flatMap(({ id }) => [overview.sources[numerator(id)],
         ...(isWipoRatio(id, overview) ? [overview.sources[id]] : [])]));
       // M4: a member's break in the numerator series the table spans (CN 2017: Eastern Asia, Asia)
-      const footnotes = [...new Set(shown.flatMap(({ id, year }) => {
+      const footnotes = distinctNotes(shown.flatMap(({ id, year }) => {
         const spanned = ratioYears(ratios[id]!.value, year);
         return spanned.length === 0 ? [] : seriesBreakNotes(overview,
           { group: group.id, series: numerator(id), first: spanned[spanned.length - 1], last: spanned[0] });
-      }))];
+      }));
       if (source.length === 0) return null;
       return {
         title: `Per capita and per GDP: ${group.label}`,
@@ -279,6 +282,24 @@ function scaleCard(atlas: Atlas, overview: Overview, group: GroupItem, ctx: Card
       };
     },
   };
+}
+
+type MemberRow = { code: string; country: TableCell; region: TableCell | null; values: TableCell[] };
+
+/** The member table on narrow screens: same rows, one short column per series; code and region sit under the name. */
+function shortList(rows: MemberRow[], columns: { id: SeriesId; year: number }[]): HTMLElement {
+  const titles = columns.map(({ id }) => SERIES_TITLES[id]); // by origin and by office stay distinct
+  return h("div", { class: "short-list", tabindex: "0", role: "region", "aria-label": `Members: ${titles.join("; ")}` },
+    h("table", {},
+      h("caption", {}, titles.join(" · ")),
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Country"), columns.map(({ id, year }) =>
+        h("th", { scope: "col", "aria-label": `${SERIES_TITLES[id]}, ${year}` }, SHORT_SERIES[id], h("small", {}, String(year)))))),
+      h("tbody", {}, rows.map(({ code, country, region, values }) => h("tr", {},
+        h("th", { scope: "row" }, cellContent(country),
+          h("small", {}, code, region !== null && typeof region === "object" ? cellContent(region) : null)),
+        values.map((value) => h("td", {}, cellContent(value)))))),
+    ),
+  );
 }
 
 /** Members with their latest value per series (the group file's last year), linked to their pages; a continent's
@@ -303,14 +324,19 @@ function membersCard(atlas: Atlas, group: GroupItem, ctx: MapContext): CardBuild
         return { text: region.label, ...pageLinkOf(target.kind, target.id, ctx) };
       };
       const members = [...group.members].sort((a, b) => label(a).localeCompare(label(b)));
+      const rows: MemberRow[] = members.map((code) => ({
+        code,
+        country: { text: label(code), ...pageLinkOf("country", code, ctx) },
+        region: regions.length ? regionCell(code) : null,
+        values: series.map((id): TableCell => {
+          const values = atlas.values[id].values[code];
+          return values ? values[String(yearOf(id))] ?? null : "not listed";
+        }),
+      }));
       const table: ChartTable = {
         headers: ["Country", "Code", ...(regions.length ? ["Region"] : []), ...series.map((id) => `${SERIES_TITLES[id]}, ${yearOf(id)}`)],
-        rows: members.map((code): TableCell[] => [{ text: label(code), ...pageLinkOf("country", code, ctx) }, code,
-          ...(regions.length ? [regionCell(code)] : []),
-          ...series.map((id): TableCell => {
-            const values = atlas.values[id].values[code];
-            return values ? values[String(yearOf(id))] ?? null : "not listed";
-          })]),
+        rows: rows.map(({ code, country, region, values }): TableCell[] =>
+          [country, code, ...(regions.length ? [region] : []), ...values]),
         numeric: [false, false, ...(regions.length ? [false] : []), ...series.map(() => true)],
       };
       const title = `Members of ${group.label}`;
@@ -318,7 +344,11 @@ function membersCard(atlas: Atlas, group: GroupItem, ctx: MapContext): CardBuild
         title,
         note: `${group.members.length} member countries (UN M49), latest year of each series. – = no data reported; ` +
           "“not listed” = WIPO publishes no figure for that member in the series.",
-        draw: () => h("div", { class: "group-members" }, dataTable(table, title)),
+        draw: () => {
+          const full = h("div", { class: "group-members" }, dataTable(table, title));
+          // embed and wallboard slides keep the one table
+          return ctx.compact ? full : h("div", {}, full, shortList(rows, series.map((id) => ({ id, year: yearOf(id) }))));
+        },
         table,
         source: series.map((id) => atlas.values[id].sources[id]).filter((source): source is SourceBlock => Boolean(source)),
       };
@@ -354,6 +384,7 @@ function groupHeader(group: GroupItem, ctx: GroupPageContext): HTMLElement {
   const picker = h("div", { class: "picker" });
   renderPicker(picker, ctx.entities, atlas.groups, ctx, ctx.overview.size_growth);
   return h("header", { class: "page-intro entity-intro" },
+    h("p", { class: "kicker" }, `${KIND_TITLE[group.kind]} profile`),
     h("div", { class: "entity-title" }, h("h1", {}, group.label)),
     h("p", { class: "lede" }, KIND_TITLE[group.kind], where ? [" · ", where] : null),
     picker,
@@ -365,8 +396,14 @@ export async function renderGroupPage(el: HTMLElement, id: string, kind: GroupKi
   const group = ctx.atlas.groups.find((item) => item.kind === kind && item.id === id);
   if (!group) throw new Error(`Unknown ${kind}: ${id}`);
   document.title = `${group.label} – ${ctx.cfg.siteName}`;
-  const grid = h("div", { id: "charts", class: "chart-grid" });
+  const grid = h("div", { id: "charts", class: "chart-grid chart-page" });
   el.replaceChildren(groupHeader(group, ctx), grid);
   await themeLoaded();
   renderCards(grid, groupCards(ctx.atlas, ctx.overview, group, ctx), ctx satisfies CardContext);
+  const cards = [...grid.querySelectorAll<HTMLElement>(":scope > .card")];
+  const index = renderSeriesIndex(cards, Boolean(ctx.params.rotate));
+  if (!index) return;
+  grid.before(index);
+  // renderCards scrolled to `?chart=` before the selector pushed the cards down
+  cards.find((card) => card.dataset.chart === ctx.params.chart)?.scrollIntoView();
 }

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./fixtures";
 import { readFileSync } from "node:fs";
 import { fixtureBreak, routeSeriesBreaks } from "./seriesBreaks";
-import { BOARD_FALLBACK, DASHBOARD_TILE_IDS } from "./siteConstants";
+import { BOARD_FALLBACK, KEY_FIGURE_IDS } from "./siteConstants";
 import { stateInProse } from "./pctProse";
 
 // Methods page (methods.html): home of methods-page tests from v0.2b on. Wording checks quote the page's own text;
@@ -643,7 +643,7 @@ test("PCT membership section follows patched data; without pct_membership no sec
   expect(bareErrors).toEqual([]);
 });
 
-// --- v2a: treemap, share shift, world change, golden rules, dashboard ---------------------------------------------------
+// --- v2a: treemap, share shift, world change, golden rules, key figures ------------------------------------------------
 // Numbers are read from overview.json and config.json; only wording is typed.
 const config = readJson("site/config.json");
 const term = (page: Page, name: string) => page.locator("#formulas dt", { hasText: new RegExp(`^${name}$`) }).locator("xpath=following-sibling::dd[1]");
@@ -760,42 +760,21 @@ test("methods: one voice and plain wording in the computed cases, checks, women 
   expect(errors).toEqual([]);
 });
 
-test("methods: the dashboard section lists the tiles, the controls, the holds and ?rotate=", async ({ page }) => {
+test("methods: no dashboard section; the wallboard section lists the key-figure embeds; SMEs names the page", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/methods.html");
-  const section = page.locator("#dashboard");
-  await expect(section.locator("h2")).toHaveText("Dashboard");
-  await expect(page.locator('.toc a[href="#dashboard"]')).toHaveCount(1);
-  await expect(section).toContainText("?view=dashboard");
-  // one list entry per tile of the dashboard, in page order (dashboard.ts DASHBOARD_TILE_IDS, read from the source)
-  const tileIds = DASHBOARD_TILE_IDS;
-  // then the SMEs panel (its own row, not a chart tile)
-  await expect(section.locator(".dashboard-tiles li")).toHaveCount(tileIds.length + 1);
-  expect(await section.locator(".dashboard-tiles li").evaluateAll((items) => items.map((item) => item.getAttribute("data-tile")))).toEqual([...tileIds, "smes"]);
-  await expect(section.locator('.dashboard-tiles li[data-tile="smes"]')).toContainText("SMEs and patents");
-  await expect(section.locator('.dashboard-tiles li[data-tile="smes"] a')).toHaveAttribute("href", /view=smes/);
-  await expect(section).toContainText("Next to the world map, a carousel shows");
-  await expect(section).not.toContainText("Beside the key figures");
-  await expect(section).toContainText("links to its full chart on the overview");
-  await expect(section).toContainText(`${config.dashboard.slides.length} charts`);
-  await expect(section).toContainText(`${config.dashboard.seconds} seconds`);
-  for (const name of ["Play", "Pause", "Previous", "Next"]) await expect(section.locator("code", { hasText: new RegExp(`^${name}$`) })).toHaveCount(1);
-  const { resumeAfterSeconds, pauseMovePixels, minSeconds } = config.rotation;
-  const holds = section.locator("ul.carousel-holds li");
-  await expect(holds).toHaveCount(4);
-  await expect(holds.nth(0)).toContainText(`at least ${pauseMovePixels} pixels`);
-  await expect(holds.nth(0)).toContainText(`${resumeAfterSeconds} seconds without movement`);
-  await expect(holds.nth(1)).toContainText("Keyboard focus inside the carousel");
-  await expect(holds.nth(1)).toContainText("A mouse click on a button does not");
-  await expect(holds.nth(2)).toContainText("hidden browser tab");
-  await expect(holds.nth(3)).toContainText("open figures, cite or embed panel");
-  await expect(holds.nth(3)).toContainText("open sources and notes box");
-  await expect(section).toContainText("Play also ends a pointer hold");
-  await expect(section).toContainText("Pause stops it; only Play ends that pause.");
-  await expect(section).toContainText("it never starts by itself");
-  await expect(section).toContainText("even with reduced motion; reduced motion only turns off the fade between slides");
-  await expect(section).toContainText(`?rotate=<seconds>`);
-  await expect(section).toContainText(`at least ${minSeconds}`);
+  await expect(page.locator("#dashboard")).toHaveCount(0);
+  await expect(page.locator('.toc a[href="#dashboard"]')).toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText("?view=dashboard");
+  const section = page.locator("#wallboard");
+  await expect(section.locator("h3", { hasText: /^Key figures \(embed\)$/ })).toHaveCount(1);
+  // one line per key-figure id, in KEY_FIGURE_IDS order (read from the source)
+  const items = section.locator(".key-figure-list li");
+  expect(await items.evaluateAll((list) => list.map((item) => item.getAttribute("data-chart")))).toEqual(KEY_FIGURE_IDS);
+  await expect(items.nth(0)).toContainText("World patent applications: WIPO's total for all offices (WD), with its change on the year.");
+  await expect(section).toContainText("embed.html?chart=<id>");
+  await expect(page.locator("main")).toContainText("The SMEs page shows the EPO's figure.");
+  await expect(page.locator("main")).not.toContainText("SMEs panel");
   expect(errors).toEqual([]);
 });
 

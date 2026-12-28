@@ -2,12 +2,12 @@ import { test, expect, type Locator, type Page } from "./fixtures";
 import { readFileSync } from "node:fs";
 import { FONT_VARIANTS, expectWideFonts, useWideFonts } from "./wideFonts";
 
-// SMEs and patents page (`?view=smes`, smePage.ts) and its dashboard panel. Every expected value, label and link is read
+// SMEs and patents page (`?view=smes`, smePage.ts). Every expected value, label and link is read
 // from site/sme/policies.json; nothing is typed here.
 type Fee = { category: string; reduction_pct: number | null; as_published: string; fees: string; since: string | null; source_url: string; as_published_lang?: string };
 type Office = { code: string; name: string; short: string; definitions: { category: string; text: string; source_url: string }[];
   fee_reductions: Fee[]; support: { name: string; text: string; url: string }[] };
-type Share = { id: string; year: number; scope: string; rows: { label: string; pct: number }[]; citation: string; page: string; url: string; note?: string };
+type Share = { id: string; year: number; scope: string; rows: { label: string; pct: number }[]; citation: string; page: string; url: string; note?: string; definition?: string };
 type AmountFee = { fee: string; amount: number; currency: string; plus_per_claim?: number };
 type Amounts = { standard: AmountFee[]; reduced: (AmountFee & { category: string })[]; other_currencies: (AmountFee & { where: string })[];
   refs: { citation: string; updated: string; url: string }[] };
@@ -26,9 +26,6 @@ const policies: Policies = JSON.parse(readFileSync("site/sme/policies.json", "ut
 const config = JSON.parse(readFileSync("site/config.json", "utf8"));
 const DISCLAIMER = /^export const DISCLAIMER =\s*"([^"]+)";/m.exec(readFileSync("site/src/provenance.ts", "utf8"))![1];
 const smeSource = readFileSync("site/src/smePage.ts", "utf8");
-/** The dashboard panel's share and row (smePage.ts constants). */
-const TILE_SHARE = /^export const SME_TILE_SHARE = "([^"]+)";/m.exec(smeSource)![1];
-const TILE_ROW = /^export const SME_TILE_ROW = "([^"]+)";/m.exec(smeSource)![1];
 const LANG_NAMES: Record<string, string> = { ko: "Korean", zh: "Chinese" };
 
 const SMES = "/?view=smes";
@@ -79,7 +76,7 @@ for (const theme of config.themes as string[]) {
       await expect(page.locator(`section#${id} h2`), id).toBeVisible();
     }
     await expect(page.locator("nav.toc.sme-toc")).toBeVisible();
-    await expect(page.locator(".page-intro .lede")).toContainText(policies.checked_on);
+    await expect(page.locator(".page-intro .scope")).toContainText(policies.checked_on);
     await expect(page.locator(".sme-checked")).toContainText(policies.checked_on);
     await expect(page.locator("footer")).toContainText(DISCLAIMER);
     expect(errors).toEqual([]);
@@ -88,15 +85,14 @@ for (const theme of config.themes as string[]) {
 
 test("intro names the IP5 offices from the data; headings never rank them", async ({ page }) => {
   await openSmes(page);
+  await expect(page.locator(".page-intro .kicker")).toHaveText("Office policies");
   const lede = page.locator(".page-intro .lede");
-  await expect(lede).toContainText("IP5");
-  await expect(lede).toContainText("Every fact links to the page it comes from");
-  // two or three sentences
-  const sentences = ((await lede.textContent()) ?? "").trim().split(/(?<=\.)\s+(?=[A-Z])/);
-  expect(sentences.length).toBeGreaterThanOrEqual(2);
-  expect(sentences.length).toBeLessThanOrEqual(3);
+  await expect(lede).not.toContainText("IP5");
   await expect(lede).not.toContainText("office's or WIPO's page");
-  for (const office of policies.offices) await expect(lede).toContainText(office.short);
+  const scope = page.locator(".page-intro .scope");
+  await expect(scope).toContainText("IP5");
+  await expect(scope).toContainText("Every fact links to the page it comes from");
+  for (const office of policies.offices) await expect(scope).toContainText(office.short);
   await expect(page.locator("#sme-fees > h2")).toHaveText("Fee reductions for SMEs at the IP5 offices");
   await expect(page.locator("main")).not.toContainText("five largest offices");
 });
@@ -141,18 +137,18 @@ test("text in Korean or Chinese outside the published wording carries its lang",
   }
 });
 
-test("header nav: SMEs follows Dashboard, is current on the page and keeps the theme", async ({ page }) => {
-  await openSmes(page, "&theme=paper");
+test("header nav: SMEs follows Profiles, is current on the page and keeps the theme", async ({ page }) => {
+  await openSmes(page, "&theme=dark");
   const nav = page.locator(".site-nav a");
   const labels = await nav.allTextContents();
-  expect(labels.indexOf("SMEs")).toBe(labels.indexOf("Dashboard") + 1);
+  expect(labels.indexOf("SMEs")).toBe(labels.indexOf("Profiles") + 1);
   const link = page.locator(".site-nav").getByRole("link", { name: "SMEs", exact: true });
   await expect(link).toHaveAttribute("aria-current", "page");
   const href = new URL((await link.getAttribute("href"))!, page.url());
   expect(href.searchParams.get("view")).toBe("smes");
-  expect(href.searchParams.get("theme")).toBe("paper");
+  expect(href.searchParams.get("theme")).toBe("dark");
   expect(await page.locator(".site-nav").getByRole("link", { name: "Overview", exact: true }).getAttribute("aria-current")).toBeNull();
-  await page.goto("/?view=dashboard");
+  await page.goto("/");
   await expect(page.locator(".site-nav").getByRole("link", { name: "SMEs", exact: true })).not.toHaveAttribute("aria-current", "page");
 });
 
@@ -231,12 +227,41 @@ test("who files: each share is its own table; labels, values, bars, note and sou
       await expect(rows.nth(at).locator(".sme-share-value")).toHaveText(pct(row.pct));
       expect(await rows.nth(at).locator(".sme-bar-fill").evaluate((bar) => (bar as HTMLElement).style.width)).toBe(pct(row.pct));
     }
-    if (share.note) await expect(block.locator(".sme-share-note")).toHaveText(share.note);
-    else await expect(block.locator(".sme-share-note")).toHaveCount(0);
+    if (share.note) await expect(block.locator(".sme-share-note:not([id])")).toHaveText(share.note);
+    else await expect(block.locator(".sme-share-note:not([id])")).toHaveCount(0);
+    if (share.definition) {
+      // directly after its table, which it describes
+      const definition = block.locator(`table + p.sme-share-note#scope-${share.id}`);
+      await expect(definition).toHaveText(share.definition);
+      await expect(table).toHaveAttribute("aria-describedby", `scope-${share.id}`);
+    } else {
+      await expect(block.locator(".sme-share-note[id]")).toHaveCount(0);
+      expect(await table.getAttribute("aria-describedby")).toBeNull();
+    }
     const source = block.locator(".sme-share-source");
     await expect(source.getByRole("link", { name: share.citation })).toHaveAttribute("href", share.url);
     await expect(source).toContainText(share.page);
   }
+});
+
+test("the EPO figure panel repeats the data's row; without the row there is no panel", async ({ page }) => {
+  const epo = policies.shares.find((share) => share.id === "epo_applicant_category")!;
+  const row = epo.rows.find((item) => item.label === "Individual inventors and SMEs")!;
+  expect(epo.definition).toBeTruthy();
+  await openSmes(page);
+  await expect(page.locator("#sme-shares .epo-fact + .sme-shares")).toHaveCount(1); // before the tables
+  const panel = page.locator("#sme-shares .epo-fact");
+  await expect(panel.locator("b")).toHaveText(pct(row.pct));
+  await expect(panel.locator("p")).toContainText(`EPO’s ${epo.year} sample`);
+  await expect(panel.locator("a")).toHaveAttribute("href", epo.url);
+  await expect(panel.locator("a")).toHaveText(`Source: ${epo.citation}, ${epo.page}`);
+  const data = clone();
+  const edited = data.shares.find((share) => share.id === epo.id)!;
+  edited.rows = edited.rows.filter((item) => item.label !== row.label);
+  await servePolicies(page, data);
+  await openSmes(page);
+  await expect(page.locator(".sme-share")).toHaveCount(policies.shares.length);
+  await expect(page.locator(".epo-fact")).toHaveCount(0);
 });
 
 test("definitions, other support and resources: every entry from the data, in order", async ({ page }) => {
@@ -360,38 +385,6 @@ for (const { wide, suffix } of FONT_VARIANTS) {
     for (const width of fit.columns) expect(width).toBeGreaterThanOrEqual(5);
   });
 }
-
-// Dashboard panel: its own row, not a chart card; the EPO share row with scope, year and source from the data.
-test("dashboard: the SMEs panel shows the share from the data and links to the page", async ({ page }) => {
-  const share = policies.shares.find((item) => item.id === TILE_SHARE)!;
-  const row = share.rows.find((item) => item.label === TILE_ROW)!;
-  await page.goto("/?view=dashboard&theme=paper");
-  const panel = page.locator("section.dashboard-sme");
-  await expect(panel.locator(".tile-label")).toHaveText(row.label);
-  await expect(panel.locator(".tile-value")).toHaveText(pct(row.pct));
-  await expect(panel.locator(".sme-tile-scope")).toContainText(share.scope);
-  await expect(panel.locator(".sme-tile-scope")).toContainText(String(share.year));
-  await expect(panel.locator(".sme-tile-source")).toContainText("Source:");
-  await expect(panel.locator(".sme-tile-source").getByRole("link", { name: share.citation })).toHaveAttribute("href", share.url);
-  const link = panel.getByRole("link", { name: "Compare SME fee reductions at the IP5 offices" });
-  const href = new URL((await link.getAttribute("href"))!, page.url());
-  expect(href.searchParams.get("view")).toBe("smes");
-  expect(href.searchParams.get("theme")).toBe("paper");
-  await expect(panel.locator(".chart-card")).toHaveCount(0);
-  await expect(page.locator(".page-intro .lede")).toContainText("The SMEs panel links to a page with patent offices' own figures.");
-  // the panel sits after the last tile row
-  expect(await page.locator(".dashboard > *").last().evaluate((el) => el.classList.contains("dashboard-sme"))).toBe(true);
-});
-
-test("dashboard: policies.json missing: the panel reads – with its reason, the other tiles draw", async ({ page }) => {
-  await page.route("**/sme/policies.json", (route) => route.fulfill({ status: 404, body: "" }));
-  await page.goto("/?view=dashboard");
-  const panel = page.locator("section.dashboard-sme");
-  await expect(panel.locator(".tile-value")).toHaveText("–");
-  await expect(panel.locator(".tile-reason")).toContainText("could not be loaded");
-  await expect(panel.getByRole("link", { name: "Compare SME fee reductions at the IP5 offices" })).toBeVisible();
-  await expect(page.locator(".dashboard-tile > .chart-card")).toHaveCount(7);
-});
 
 // PCT route and other PCT offices (policies.json `pct`, `other_offices`, `category_groups`).
 const pctData = policies.pct;
@@ -1005,6 +998,7 @@ test("a contents click opens the section's box and scrolls to it; back to conten
     await page.locator(`nav.sme-toc a[href="#${id}"]`).click();
     await expect(page.locator(`section#${id} > details.prose-box`), id).toHaveAttribute("open", "");
     await expect(page.locator(`section#${id} h2`), id).toBeInViewport();
+    await expect(page.locator(`section#${id} > details > summary`), id).toBeFocused();
     const back = page.locator(`section#${id} .sme-back a`);
     await expect(back, id).toHaveText("Back to contents");
     await back.click();
@@ -1068,19 +1062,6 @@ test("contents list: a sticky sidebar left of the content at 1440px; an inline l
     [nav, main] = [await toc.boundingBox(), await content.boundingBox()];
     expect(nav!.y + nav!.height, `${size.width}`).toBeLessThanOrEqual(main!.y);
   }
-});
-
-test("at 1440px the content column keeps at least the width it had without the contents list", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openSmes(page);
-  const contentWidth = () => page.locator(".sme-page").evaluate((el) => el.getBoundingClientRect().width);
-  const withList = await contentWidth();
-  // the same page without the sidebar: the page at its theme width, the list above the content
-  await page.addStyleTag({ content: ".page:has(> .sme-layout) { max-width: var(--page-width) !important; } .sme-layout { display: block !important; }" });
-  const withoutList = await contentWidth();
-  // the sidebar takes the room beside the column; a viewport narrower than both (1440px in the atlas theme) trims the
-  // column a little: measured 2026-11-06, 1096px with the list against 1207px without
-  expect(withList).toBeGreaterThanOrEqual(withoutList * 0.85);
 });
 
 test("every PCT route entry names its PCT Applicant's Guide part as the link text, with the Guide's update date", async ({ page }) => {

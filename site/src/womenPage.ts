@@ -2,7 +2,7 @@
 // (one chart each), applications with a woman inventor by technology field (world), and a sortable ranking of countries.
 // All figures are WIPO's, as published, by PUBLICATION year; nothing is computed here. Every number, year and label is
 // read from overview.json, entities.json and the two map files (map/women_any.json also holds the PCT publications).
-import type { ChartTable, TableCell } from "./chartCard";
+import { essentialNote, type ChartTable, type TableCell } from "./chartCard";
 import { barChart, lineChart, type LinePoint } from "./charts";
 import { loadJson, type Entities, type GenderMapFile, type GenderMeasure, type Overview, type SourceBlock, type YearMap } from "./data";
 import { h, formatCount } from "./dom";
@@ -12,6 +12,7 @@ import { pageLinkOf } from "./map";
 import type { Params } from "./params";
 import { REDRAW_ATTRIBUTE, renderCards, type CardBuilder } from "./overview";
 import type { CardContext } from "./chartCard";
+import { renderSeriesIndex } from "./seriesIndex";
 import { themeLoaded } from "./theme";
 
 /** `?view=` value of the page (params.ts VIEWS). */
@@ -101,7 +102,7 @@ function fieldCard(overview: Overview): CardBuilder["build"] {
         rows: rows.map((row): TableCell[] => [row.label, formatShare(row.value, decimals)]),
         numeric: [false, true],
       },
-      footnotes: [...(missing.length ? [`No data reported: ${missing.join("; ")}.`] : []), ...genderCaveat(overview)],
+      footnotes: [...(missing.length ? [essentialNote(`No data reported: ${missing.join("; ")}.`)] : []), ...genderCaveat(overview)],
       source,
     };
   };
@@ -230,19 +231,27 @@ export async function renderWomenPage(el: HTMLElement, ctx: EntityPageContext): 
   const note = overview.method.gender?.method_note;
   const [caveat] = genderCaveat(overview);
   const header = h("header", { class: "page-intro" },
+    h("p", { class: "kicker" }, "PCT research"),
     h("h1", {}, "Women inventors in PCT applications"),
     h("p", { class: "lede" },
       "How large is the share of women among inventors in international (PCT) patent applications, and how does it differ " +
-      "between countries and technology fields? WIPO's figures, as published, by publication year."),
-    h("p", { class: "women-caveat" }, caveat, " ",
-      note ? ["WIPO's method note: ", h("a", { href: note.url, rel: "noopener" }, note.citation), `, ${note.page}.`] : "WIPO's method note: not recorded."));
+      "between countries and technology fields? WIPO's figures, as published, by publication year."));
+  // the page's last element, after the ranking
+  const footnote = h("p", { class: "women-caveat" }, caveat, " ",
+    note ? ["WIPO's method note: ", h("a", { href: note.url, rel: "noopener" }, note.citation), `, ${note.page}.`] : "WIPO's method note: not recorded.");
   if (!overview.gender) {
-    el.replaceChildren(header, h("p", { class: "notice entity-missing" }, "No women-inventor data in this data set."));
+    el.replaceChildren(header, h("p", { class: "notice entity-missing" }, "No women-inventor data in this data set."), footnote);
     return;
   }
-  const grid = h("div", { id: "charts", class: "chart-grid" });
-  el.replaceChildren(header, grid);
+  const grid = h("div", { id: "charts", class: "chart-grid chart-page" });
+  el.replaceChildren(header, grid, footnote);
   const ranking = await loadWomenRanking(ctx.entities);
   await themeLoaded();
   renderCards(grid, womenCards(overview, ranking, ctx), ctx);
+  const cards = [...grid.querySelectorAll<HTMLElement>(":scope > .card")];
+  const index = renderSeriesIndex(cards, Boolean(ctx.params.rotate));
+  if (!index) return;
+  grid.before(index);
+  // renderCards scrolled to `?chart=` before the selector pushed the cards down
+  cards.find((card) => card.dataset.chart === ctx.params.chart)?.scrollIntoView();
 }

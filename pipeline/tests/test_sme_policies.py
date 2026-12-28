@@ -89,6 +89,7 @@ def test_shares(data):
         assert isinstance(share["year"], int)
         assert text(share["scope"]) and text(share["citation"]) and text(share["page"])
         assert share.get("note") is None or text(share["note"])
+        assert "definition" not in share or text(share["definition"])
         assert on_host(share["url"], SHARE_HOSTS), share["url"]
         rows = share["rows"]
         assert rows and all(text(row["label"]) for row in rows)

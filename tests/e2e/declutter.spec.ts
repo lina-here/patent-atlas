@@ -1,9 +1,13 @@
 import { test, expect, type Page } from "./fixtures";
 import { readFileSync } from "node:fs";
+import { fixtureBreak, includesBreakNote, routeSeriesBreaks } from "./seriesBreaks";
 
-// Less clutter around charts (spec: "Less clutter around charts"): footnotes and "To reproduce" lines sit in one closed
-// <details> per card; the source line, credits and tools stay visible; card and section text fills its container.
-const SUMMARY = "Sources, notes and how to reproduce";
+// Chart notes (spec: "Chart notes"): the full footnotes and "To reproduce" lines sit in one closed "Notes and sources"
+// <details> per card; the source line, credits, tools and each essential warning (.chart-footnote.essential, in the
+// caption) stay visible (the map's source lines, credits and disclaimer sit in its details); card and section text fills
+// its container.
+/** chartCard.ts `CARD_DETAILS_SUMMARY`, read from the source (the module imports the whole page). */
+const SUMMARY = /^export const CARD_DETAILS_SUMMARY = "([^"]+)";/m.exec(readFileSync("site/src/chartCard.ts", "utf8"))![1];
 const entities: { code: string; label: string; kind: string }[] = JSON.parse(readFileSync("site/data/entities.json", "utf8"));
 const COUNTRY = entities.find((entity) => entity.code === "CH");
 
@@ -35,18 +39,28 @@ for (const { name, url } of PAGES) {
       await expect(details, id ?? "").toHaveCount(1);
       await expect(details, id ?? "").not.toHaveAttribute("open", /.*/);
       await expect(details.locator("> summary"), id ?? "").toHaveText(SUMMARY);
-      await expect(card.locator(".source-line").first(), id ?? "").toBeVisible();
+      // the map keeps its source lines, credits and disclaimer in the details; every other card shows its source line
+      if (id === "world-map") await expect(details.locator(".source-line").first(), id).toBeHidden();
+      else await expect(card.locator(".source-line").first(), id ?? "").toBeVisible();
       await expect(card.locator(".chart-tools"), id ?? "").toBeVisible();
       // nothing removed from the DOM: the reproduce line is inside the details, hidden while it is closed
       await expect(details.locator(".chart-query").first(), id ?? "").toContainText("To reproduce");
       await expect(details.locator(".chart-query").first(), id ?? "").toBeHidden();
-      // footnotes live only inside the details
-      await expect(card.locator(".chart-footnote:not(.card-details .chart-footnote)"), id ?? "").toHaveCount(0);
+      // full footnotes live only inside the details; outside it only the essential warnings, in the caption, in view, each once
+      await expect(card.locator(".chart-footnote:not(.essential):not(.card-details .chart-footnote)"), id ?? "").toHaveCount(0);
+      const essentials = card.locator(".chart-footnote.essential");
+      const warnings = await essentials.allTextContents();
+      await expect(card.locator("figcaption > .chart-footnote.essential"), id ?? "").toHaveCount(warnings.length);
+      expect(new Set(warnings).size, id ?? "").toBe(warnings.length);
+      for (const warning of await essentials.all()) await expect(warning, id ?? "").toBeVisible();
       await expect(card.locator(".chart-query:not(.card-details .chart-query)"), id ?? "").toHaveCount(0);
       await details.locator("> summary").click();
       await expect(details, id ?? "").toHaveAttribute("open", "");
       await expect(details.locator(".chart-query").first(), id ?? "").toBeVisible();
       for (const footnote of await details.locator(".chart-footnote").all()) await expect(footnote, id ?? "").toBeVisible();
+      if (id === "world-map") {
+        for (const line of await details.locator(".source-line, .chart-credit, .map-disclaimer").all()) await expect(line, id).toBeVisible();
+      }
     }
   });
 
@@ -62,6 +76,24 @@ for (const { name, url } of PAGES) {
     await expect(page.locator(".chart-card details.card-details[open]")).toHaveCount(0);
   });
 }
+
+test("a counting break: the short warning shows under the chart while the notes are closed; the full note stays inside", async ({ page }) => {
+  const entry = fixtureBreak();
+  await routeSeriesBreaks(page, [entry]);
+  await page.goto("/");
+  const card = page.locator('.chart-card[data-chart="world-trend"]');
+  await expect(card.locator("svg").first()).toBeVisible();
+  const details = card.locator("details.card-details");
+  await expect(details).not.toHaveAttribute("open", /.*/);
+  await expect(card.locator("figcaption .chart-footnote.essential")).toHaveText(
+    `The counting method for ${entry.label} changed in ${entry.year}. Figures before and after the change are not directly comparable.`);
+  await expect(card.locator("figcaption .chart-footnote.essential")).toBeVisible();
+  const full = details.locator(".chart-footnote", { hasText: "Series break" });
+  await expect(full).toHaveText(includesBreakNote(entry));
+  await expect(full).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(full).toBeVisible();
+});
 
 test("the details opens from the keyboard", async ({ page }) => {
   await page.goto("/?country=CH");
@@ -109,6 +141,7 @@ for (const width of [1440, 1920]) {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(url);
       await expect(page.locator("h1").first()).toBeVisible();
+      await expect(page.locator("html")).toHaveClass(/view-ready/); // every card drawn (the women page draws after its h1)
       for (const summary of await page.locator("details.card-details > summary").all()) await summary.click();
       const found = await page.evaluate((selector) => {
         const narrow: string[] = [];
@@ -136,21 +169,23 @@ for (const width of [1440, 1920]) {
     });
   }
 
-  test(`at ${width}px the lede, prose and footer disclaimer cap at --measure-wide`, async ({ page }) => {
+  test(`at ${width}px the lede, reading-page paragraphs and footer disclaimer keep their measure`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
-    for (const [url, selector] of [["/", ".lede"], ["/methods.html", ".prose"], ["/about.html", ".prose"], ["/", ".site-footer .disclaimer"]]) {
+    for (const [url, selector, measure] of [["/", ".lede", "--measure-wide"], ["/methods.html", ".prose > section p", "--measure-prose"],
+      ["/methods.html#formulas", "#formulas dd", "--measure-prose"],
+      ["/about.html", ".prose p", "--measure-prose"], ["/", ".site-footer .disclaimer", "--measure-wide"]]) {
       await page.goto(url);
       const element = page.locator(selector).first();
       await expect(element, `${url} ${selector}`).toBeVisible();
-      const [cap, wide] = await element.evaluate((node) => {
+      const [cap, expected] = await element.evaluate((node, token) => {
         const probe = document.createElement("div");
-        probe.style.width = "var(--measure-wide)";
+        probe.style.width = `var(${token})`;
         node.parentElement!.append(probe);
         const resolved = getComputedStyle(probe).width;
         probe.remove();
         return [getComputedStyle(node).maxWidth, resolved];
-      });
-      expect(cap, `${url} ${selector}`).toBe(wide);
+      }, measure);
+      expect(parseFloat(cap), `${url} ${selector}`).toBeCloseTo(parseFloat(expected), 0); // ch widths round differently
     }
   });
 }

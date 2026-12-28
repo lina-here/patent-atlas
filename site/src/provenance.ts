@@ -52,18 +52,19 @@ export function citeText(cfg: Config, chartTitle: string, url: string, m: Manife
     dataCredits.map((line) => ` ${line}.`).join("");
 }
 
-/** Without `cfg` (config.json failed to load) the byline names nobody and the links carry no theme; the
- * disclaimer always shows. */
+/** Independence from WIPO, one wording on every surface (footer, about, methods); `siteName` from config.json. */
+export const INDEPENDENCE_STATEMENT = (siteName = "Patent Snapshot"): string =>
+  `${siteName} is independent and not affiliated with or endorsed by WIPO.`;
+
+/** Without `cfg` (config.json failed to load) the statement names the default site name and the links carry no theme;
+ * the disclaimer always shows. */
 export function renderFooter(el: HTMLElement, cfg?: Config, params?: Params): void {
   el.replaceChildren(
     h("div", { class: "footer-byline" },
-      h("p", {}, cfg ? [h("strong", {}, cfg.siteName), ` by ${cfg.author}. `] : null,
-        "Independent analysis; not affiliated with or endorsed by WIPO."),
+      h("p", {}, INDEPENDENCE_STATEMENT(cfg?.siteName)),
       h("nav", { class: "footer-links", "aria-label": "About this site" },
         h("a", { href: pageLink(cfg, params, "about.html") }, "About and citing"),
         h("a", { href: pageLink(cfg, params, "methods.html") }, "Methods and sources"),
-        h("a", { href: viewLink(cfg, params, "dashboard") }, "Dashboard"),
-        h("a", { href: viewLink(cfg, params, "releases") }, "Data versions"),
         h("a", { href: viewLink(cfg, params, "wallboard") }, "Conference wallboard"),
       ),
     ),

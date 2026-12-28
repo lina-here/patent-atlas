@@ -1,86 +1,41 @@
 // Single entry for every page (esbuild bundles this file only). The page kind comes from
 // <body data-page="overview|methods|about|embed">; index.html shows the overview, a country / office page
 // for `?country=` / `?office=`, a region / continent page for `?region=` / `?continent=` (regionPage.ts), or the
-// women-inventors page for `?view=women-inventors` (womenPage.ts), or the data versions for `?view=releases` (releasesPage.ts),
-// or the dashboard for `?view=dashboard` (dashboard.ts: its `rotate` is the carousel's, never office rotation), or the SMEs page
-// for `?view=smes` (smePage.ts);
+// women-inventors page for `?view=women-inventors` (womenPage.ts),
+// or the SMEs page for `?view=smes` (smePage.ts), or the profiles directory for `?view=profiles` (profilesPage.ts);
+// an old address (the retired `?view=dashboard` included; `?view=releases` leaves for methods.html#versions) is
+// rewritten first (legacyAddress.ts);
 // embed.html shows one chart card (embed.ts). `?view=wallboard` = the conference wallboard (wallboard.ts): its own branch in
 // start(), with no header, footer or office rotation.
+import { renderAbout } from "./aboutPage";
 import { loadAtlas, missingGroupsNotice, lazyMetricsFor, type Atlas, type GroupsFile } from "./atlas";
 import { loadFresh, loadJson, setFetchTimeout, type Config, type Entities, type EntityFile, type Manifest, type Overview } from "./data";
-import { h } from "./dom";
+import { h, restoredVisit } from "./dom";
 import { renderEmbed, renderEmbedFooter } from "./embed";
-import { SERIES_TITLES, presentSources, renderMethods, type GeoSource } from "./methods";
-import { addressParams, addressView, echoValue, pageLink, readParams, shareUrl, viewLink, withParams, type Params } from "./params";
-import { DASHBOARD_VIEW, renderDashboard } from "./dashboard";
-import { DISCLAIMER, citeText, releaseLabel, renderFooter } from "./provenance";
+import { renderMethods, type GeoSource } from "./methods";
+import { addressParams, addressView, echoValue, readParams, withParams, type Params } from "./params";
+import { renderHeader, setRoute, type Page } from "./shell";
+import { DISCLAIMER, releaseLabel, renderFooter } from "./provenance";
 import { renderEntityPage } from "./entityPage";
+import { legacyTarget } from "./legacyAddress";
 import { checkMapParams } from "./map";
 import { focusCard, renderCards, renderWorldCharts } from "./overview";
+import { renderLead } from "./overviewLead";
 import { renderPicker } from "./picker";
+import { PROFILES_VIEW, renderProfilesPage } from "./profilesPage";
 import { renderGroupPage, resolveGroupParams } from "./regionPage";
-import { RELEASES_VIEW, renderReleases } from "./releasesPage";
+import { loadReleases, releaseHistory } from "./releaseHistory";
 import { SME_VIEW, renderSmePage } from "./smePage";
 import { WOMEN_VIEW, renderWomenPage } from "./womenPage";
 import { WALLBOARD_THEME, WALLBOARD_VIEW, boardFetchTimeoutSeconds, startWallboard } from "./wallboard";
-import { markViewReady, startRotation } from "./rotation";
+import { markViewReady } from "./rotation";
 import { applyTheme, revealPage, themeLoaded } from "./theme";
 
-type Page = "overview" | "methods" | "about" | "embed";
-/** A header nav entry: a page, or a view of index.html (`?view=dashboard`, `?view=smes`). */
-type NavItem = "overview" | "dashboard" | "smes" | "methods" | "about";
-
-const NAV: { item: NavItem; href: (cfg: Config, params: Params) => string; label: string }[] = [
-  { item: "overview", href: (cfg, params) => pageLink(cfg, params, "./"), label: "Overview" },
-  { item: "dashboard", href: (cfg, params) => viewLink(cfg, params, DASHBOARD_VIEW), label: "Dashboard" },
-  { item: "smes", href: (cfg, params) => viewLink(cfg, params, SME_VIEW), label: "SMEs" },
-  { item: "methods", href: (cfg, params) => pageLink(cfg, params, "methods.html"), label: "Methods" },
-  { item: "about", href: (cfg, params) => pageLink(cfg, params, "about.html"), label: "About" },
-];
+export type { Page };
 
 function currentPage(): Page {
   const page = document.body.dataset.page;
   return page === "methods" || page === "about" || page === "embed" ? page : "overview";
-}
-
-/** Theme switch: Apply navigates to this address with the new `?theme=` (charts bake colours at draw time, so
- * a live stylesheet swap would leave them stale). Navigating on `change` would fire on every arrow key of a
- * keyboard user (WCAG 3.2.2), so the choice is committed by Apply. The embed theme is for iframes and is not
- * offered, unless the address already uses it. */
-function themeSwitch(cfg: Config, params: Params): HTMLElement {
-  const current = params.theme;
-  const offered = cfg.themes.filter((theme) => theme !== cfg.embedTheme || theme === current);
-  const select = h("select", { id: "theme-switch" },
-    offered.map((theme) => h("option", { value: theme, ...(theme === current ? { selected: "" } : {}) }, theme)));
-  const apply = h("button", { type: "submit", class: "theme-apply", disabled: "" }, "Apply");
-  select.addEventListener("change", () => { apply.disabled = select.value === current; });
-  const form = h("form", { class: "theme-switch" }, h("label", {}, "Theme ", select), apply);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const theme = select.value === cfg.defaultTheme ? undefined : select.value;
-    location.assign(withParams({ ...addressParams(cfg, params), theme }));
-  });
-  return form;
-}
-
-function renderHeader(el: HTMLElement, cfg: Config, page: Page, params: Params): void {
-  const dashboard = page === "overview" && params.view === DASHBOARD_VIEW;
-  const smes = page === "overview" && params.view === SME_VIEW;
-  const current: NavItem | undefined = dashboard ? "dashboard" : smes ? "smes" : page === "embed" ? undefined : page;
-  el.replaceChildren(
-    h("a", { class: "brand", href: pageLink(cfg, params, "./") },
-      h("span", { class: "brand-name" }, cfg.siteName),
-      h("span", { class: "brand-tagline" }, "Patent and PCT statistics"),
-    ),
-    h("nav", { class: "site-nav", "aria-label": "Main" },
-      NAV.map((entry) => h("a", {
-        href: entry.href(cfg, params),
-        ...(entry.item === current ? { "aria-current": "page" } : {}),
-      }, entry.label)),
-    ),
-    // the dashboard's `rotate` starts its carousel (dashboard.ts), never office rotation, which would navigate away
-    h("div", { class: "header-controls" }, themeSwitch(cfg, params), dashboard ? null : startRotation(cfg, params)),
-  );
 }
 
 function renderNotices(el: HTMLElement, notices: string[]): void {
@@ -172,19 +127,31 @@ async function overviewAtlas(load: Promise<Atlas | Error>, cfg: Config, overview
   return atlas;
 }
 
+/** The profiles directory; without groups.json it lists countries and offices, with a notice. */
+async function renderProfiles(app: HTMLElement, cfg: Config, params: Params): Promise<string[]> {
+  const [entities, groups] = await Promise.all([
+    loadJson<Entities>("data/entities.json"),
+    loadJson<GroupsFile>("data/groups.json").catch((error: unknown) => (error instanceof Error ? error : new Error(String(error)))),
+  ]);
+  const loaded = groups instanceof Error ? null : groups.items;
+  renderProfilesPage(app, { cfg, params, entities, groups: loaded });
+  return groups instanceof Error ? [`The region data could not be loaded: ${groups.message}`] : [];
+}
+
 /** index.html: the overview, or a country / office page when the params name one, else a region / continent page
  * (unknown group: notice, overview). */
 async function renderIndex(app: HTMLElement, cfg: Config, params: Params, manifest: Manifest): Promise<string[]> {
-  if (params.view === RELEASES_VIEW) { // needs no chart data; params.ts has dropped `view` when an entity or group is asked for
-    await renderReleases(app, { cfg, manifest, params });
-    return [];
-  }
   if (params.view === SME_VIEW) { // its own data file only: drawn even when the chart data cannot load
+    setRoute("smes");
     await renderSmePage(app, { cfg, params });
     return [];
   }
+  if (params.view === PROFILES_VIEW) { // names only: no chart data
+    setRoute("profiles");
+    return renderProfiles(app, cfg, params);
+  }
   // preloaded with the page data when the address asks for the overview (no country or office)
-  const atlasLoad = params.country || params.office || (params.view && params.view !== DASHBOARD_VIEW) ? null : loadAtlasOrError(params.metric);
+  const atlasLoad = params.country || params.office || params.view ? null : loadAtlasOrError(params.metric);
   const [entities, overview] = await Promise.all([
     loadJson<Entities>("data/entities.json"),
     loadJson<Overview>("data/overview.json"),
@@ -192,16 +159,13 @@ async function renderIndex(app: HTMLElement, cfg: Config, params: Params, manife
   const notices = resolveEntityParams(cfg, params, entities);
   const ctx = { cfg, manifest, params, entities, overview };
   if (params.country || params.office) {
+    setRoute(params.country ? "country" : "office");
     await renderEntityPage(app, (params.country ?? params.office) as string, params.country ? "country" : "office", ctx);
     return notices;
   }
   if (params.view === WOMEN_VIEW) { // params.ts has dropped `view` when a country, office, region or continent is asked for
+    setRoute("women-inventors");
     await renderWomenPage(app, ctx);
-    return notices;
-  }
-  if (params.view === DASHBOARD_VIEW) {
-    const atlas = await overviewAtlas(atlasLoad ?? loadAtlasOrError(params.metric), cfg, overview, params, notices);
-    notices.push(...(await renderDashboard(app, { ...ctx, atlas })));
     return notices;
   }
   if (params.region || params.continent) {
@@ -217,11 +181,13 @@ async function renderIndex(app: HTMLElement, cfg: Config, params: Params, manife
         notices.push(...checkMapParams(loaded, overview, params, cfg));
         const missing = missingGroupsNotice(loaded);
         if (missing) notices.push(missing);
+        setRoute(params.continent ? "continent" : "region");
         await renderGroupPage(app, id, params.continent ? "continent" : "region", { ...ctx, atlas: loaded });
         return notices;
       }
     }
   }
+  setRoute("home");
   const atlas = await overviewAtlas(atlasLoad ?? loadAtlasOrError(params.metric), cfg, overview, params, notices);
   const grid = h("div", { id: "charts", class: "chart-grid" });
   const focus = focusCard(overview, atlas, { cfg, manifest, params });
@@ -238,20 +204,30 @@ async function renderIndex(app: HTMLElement, cfg: Config, params: Params, manife
     return notices;
   }
   const picker = h("div", { class: "picker" });
-  renderPicker(picker, entities, atlas?.groups ?? null, ctx, overview.size_growth);
+  renderPicker(picker, entities, atlas?.groups ?? null, ctx, overview.size_growth, { placeholder: "Name or code, e.g. Switzerland, CH, EP" });
+  grid.classList.add("chart-page"); // not on the card shown alone above
+  document.getElementById("site-header")?.setAttribute("tabindex", "-1"); // "Back to top" lands on it
   app.replaceChildren(
-    h("header", { class: "page-intro hero" },
-      h("h1", {}, "Patent applications around the world"),
+    renderLead({ overview, manifest, atlas, picker, cfg, params }), // holds the page's h1
+    grid,
+    h("header", { class: "hero" },
+      h("h2", {}, "Patent applications around the world"),
       h("p", { class: "lede" },
         "Yearly patent and PCT statistics from the WIPO Statistics Database, with growth, world shares and ranks ",
         "computed and cross-checked by Patent Snapshot. Every figure names its source and release."),
       renderEdition(manifest, overview),
-      picker,
+      h("a", { href: "#site-header" }, "Back to top"),
     ),
-    grid,
   );
   await themeLoaded();
   renderWorldCharts(grid, overview, atlas, { cfg, manifest, params });
+  // a `#card` or `#section` address has its target only now: scrolled to and focused (Tab goes on from it); `?chart=` is
+  // scrolled to again, below the heads just added. Back/Forward and reload keep the place the browser restores.
+  if (!restoredVisit()) {
+    const target = document.getElementById(location.hash.slice(1) || params.chart || "");
+    if (location.hash) target?.focus({ preventScroll: true });
+    target?.scrollIntoView();
+  }
   return notices;
 }
 
@@ -267,57 +243,22 @@ async function renderEmbedPage(app: HTMLElement, cfg: Config, params: Params, ma
   return notices;
 }
 
-async function renderAbout(app: HTMLElement, cfg: Config, params: Params, manifest: Manifest): Promise<void> {
-  const overview = await loadJson<Overview>("data/overview.json");
-  const exampleUrl = shareUrl(cfg, pageLink(cfg, params, "./"));
-  const [first] = presentSources(overview);
-  const example = first ? citeText(cfg, SERIES_TITLES[first[0]], exampleUrl, manifest, first[1]) : null;
-  const dataCenter = "WIPO IP Statistics Data Center";
-  app.replaceChildren(
-    h("header", { class: "page-intro" },
-      h("h1", {}, `About ${cfg.siteName}`),
-      h("p", { class: "lede" },
-        `${cfg.siteName} charts WIPO's yearly patent and PCT statistics and adds its own analysis: growth, world shares, `,
-        "ranks and comparisons between countries and offices. It is meant for patent office staff, researchers and students who need figures they can trace and cite."),
-    ),
-    h("div", { class: "prose" },
-      h("section", { id: "author" },
-        h("h2", {}, "Author"),
-        h("p", {}, `Written and maintained by ${cfg.author}.`,
-          cfg.contact ? [" Contact: ", h("a", { href: `mailto:${cfg.contact}` }, cfg.contact), "."] : null),
-      ),
-      h("section", { id: "cite" },
-        h("h2", {}, "How to cite"),
-        h("p", {}, "Every chart has a “Cite this” button with the exact text for that chart, including a link that keeps the theme you chose.",
-          example ? " It reads like this:" : null),
-        example ? h("blockquote", { class: "cite-example" }, example) : null,
-      ),
-      h("section", { id: "data" },
-        h("h2", {}, "Data and terms"),
-        h("p", {}, "Figures come from the WIPO Statistics Database. Patent Snapshot does not republish WIPO's datasets: to download data, use the ",
-          first ? h("a", { href: first[1].url, rel: "noopener" }, dataCenter) : dataCenter, ". ",
-          "Sources, formulas and checks are on the ", h("a", { href: pageLink(cfg, params, "methods.html") }, "methods page"), "."),
-        h("p", {}, "The ", h("a", { href: viewLink(cfg, params, SME_VIEW) }, "SMEs page"),
-          " cites patent offices' and WIPO's own pages, each linked, checked on the date shown there."),
-        h("p", { class: "disclaimer" }, DISCLAIMER),
-        h("p", {}, `${cfg.siteName} is independent and not affiliated with or endorsed by WIPO.`),
-      ),
-    ),
-  );
-}
-
 async function renderMethodsPage(app: HTMLElement, cfg: Config, params: Params, manifest: Manifest): Promise<void> {
-  const [overview, entities, swiss, groups, geo] = await Promise.all([
+  const [overview, entities, swiss, groups, geo, releases] = await Promise.all([
     loadJson<Overview>("data/overview.json"),
     loadJson<Entities>("data/entities.json"),
     loadJson<EntityFile>("data/entity/CH.json").catch(() => null), // example only; page stands without it
     loadJson<GroupsFile>("data/groups.json"),
     loadJson<{ sources: GeoSource[] }>("geo/points.json").catch(() => null), // credit only; page stands without it
+    loadReleases(), // null when missing: the versions section says so, the page stands
   ]);
-  renderMethods(app, { cfg, params, manifest, overview, entities, swiss, groups, geoSources: geo?.sources ?? [] });
+  renderMethods(app, { cfg, params, manifest, overview, entities, swiss, groups, geoSources: geo?.sources ?? [],
+    versions: releaseHistory(releases, manifest) });
 }
 
-function showError(app: HTMLElement, error: unknown): void {
+/** `retrySeconds`: the board's boot load, tried again. The disclaimer is shown here when no page footer carries it (the
+ * board removes the footer; a failure can come before the footer is drawn). */
+function showError(app: HTMLElement, error: unknown, retrySeconds?: number): void {
   const message = error instanceof Error ? error.message : String(error);
   app.replaceChildren(
     h("div", { class: "notice notice-error", role: "alert" },
@@ -326,6 +267,9 @@ function showError(app: HTMLElement, error: unknown): void {
       h("p", {}, "If you opened the file directly, start the local server described in the README and open the page from it."),
     ),
   );
+  if (retrySeconds !== undefined) app.append(h("p", {}, `Trying again in ${retrySeconds} seconds.`));
+  const footerSaysIt = document.getElementById("site-footer")?.textContent?.includes(DISCLAIMER) ?? false;
+  if (retrySeconds !== undefined || !footerSaysIt) app.append(h("p", { class: "disclaimer" }, DISCLAIMER));
 }
 
 /** The board's boot loads (config.json, the manifest): an unattended TV may boot before its network, so a failure
@@ -337,8 +281,7 @@ async function loadWithRetry<T>(app: HTMLElement, path: string, retrySeconds: nu
     try {
       return await loadFresh<T>(path);
     } catch (error) {
-      showError(app, error);
-      app.append(h("p", {}, `Trying again in ${retrySeconds} seconds.`), h("p", { class: "disclaimer" }, DISCLAIMER));
+      showError(app, error, retrySeconds);
       revealPage();
       await new Promise((resolve) => setTimeout(resolve, retrySeconds * 1000));
     }
@@ -348,6 +291,7 @@ async function loadWithRetry<T>(app: HTMLElement, path: string, retrySeconds: nu
 /** The conference wallboard: the wallboard theme forced, header and footer left out; the board cites the manifest's
  * releases and data version, so a manifest that cannot load is the page's error, retried until it loads. */
 async function startBoard(app: HTMLElement, cfg: Config, params: Params, notices: string[]): Promise<void> {
+  setRoute("wallboard");
   params.theme = WALLBOARD_THEME;
   applyTheme(params.theme);
   document.getElementById("site-header")?.remove();
@@ -359,7 +303,20 @@ async function startBoard(app: HTMLElement, cfg: Config, params: Params, notices
   startWallboard(app, cfg, manifest, params, notices);
 }
 
+/** Rewrites an old address before anything reads it; true when the browser is leaving for another page. */
+function followLegacyAddress(): boolean {
+  const target = legacyTarget(currentPage(), location.search, location.hash);
+  if (!target) return false;
+  if (target.navigate === "location-replace") {
+    location.replace(target.href);
+    return true;
+  }
+  history.replaceState(history.state, "", location.pathname + target.href);
+  return false;
+}
+
 async function start(): Promise<void> {
+  if (followLegacyAddress()) return;
   const app = document.getElementById("app") as HTMLElement;
   const noticeArea = document.getElementById("notices") as HTMLElement;
   let cfg: Config;
@@ -397,18 +354,24 @@ async function start(): Promise<void> {
       notices.length = 0;
     }
     applyTheme(params.theme);
-    if (page === "embed") renderEmbedFooter(document.getElementById("site-footer") as HTMLElement);
+    if (page === "embed") renderEmbedFooter(document.getElementById("site-footer") as HTMLElement, cfg.siteName);
     else {
-      renderHeader(document.getElementById("site-header") as HTMLElement, cfg, page, params);
+      renderHeader(document.getElementById("site-header") as HTMLElement, cfg, params);
       renderFooter(document.getElementById("site-footer") as HTMLElement, cfg, params);
     }
     renderNotices(noticeArea, notices);
     try {
       const manifest = await loadJson<Manifest>("data/manifest.json");
-      if (page === "embed") notices.push(...(await renderEmbedPage(app, cfg, params, manifest)));
-      else if (page === "methods") await renderMethodsPage(app, cfg, params, manifest);
-      else if (page === "about") await renderAbout(app, cfg, params, manifest);
-      else notices.push(...(await renderIndex(app, cfg, params, manifest)));
+      if (page === "embed") {
+        setRoute("embed");
+        notices.push(...(await renderEmbedPage(app, cfg, params, manifest)));
+      } else if (page === "methods") {
+        setRoute("methods");
+        await renderMethodsPage(app, cfg, params, manifest);
+      } else if (page === "about") {
+        setRoute("about");
+        await renderAbout(app, cfg, params, manifest);
+      } else notices.push(...(await renderIndex(app, cfg, params, manifest)));
     } catch (error) {
       showError(app, error);
     }

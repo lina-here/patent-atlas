@@ -5,12 +5,12 @@
 // year shows "–" and its reason, a line stops at a gap, nothing is 0 or bridged. All by PUBLICATION year.
 import type { GroupFigures, GroupGenderSource, GroupItem } from "./atlas";
 import type { CountryRegion } from "./entityPage";
-import type { ChartTable, TableCell } from "./chartCard";
+import { essentialNote, type ChartNote, type ChartTable, type TableCell } from "./chartCard";
 import { lineChart, type LinePoint } from "./charts";
 import type { Entities, EntityFile, GenderMeasure, GenderNullReason, Overview, SourceBlock, YearMap } from "./data";
 import { h } from "./dom";
 import { fixedPercent } from "./format";
-import { GENDER_BASIS_LABEL, GENDER_TITLES, formatShare, coverageFloorText, genderCaveat, genderDecimals, genderNullText, unlistedMembersText } from "./genderText";
+import { GENDER_BASIS_LABEL, GENDER_TITLES, REGIONAL_ESTIMATE_ESSENTIAL, formatShare, coverageFloorText, genderCaveatNotes, genderDecimals, genderNullText, unlistedMembersText } from "./genderText";
 import { REDRAW_ATTRIBUTE, type CardContent } from "./overview";
 
 export const ENTITY_WOMEN_CARD_ID = "entity-women";
@@ -211,8 +211,8 @@ function figuresTable(subjectLabel: string, comparisons: Record<GenderMeasure, C
 
 /** Footnotes: what the group values are and how they came about (computed, printed, not computable), the WIPO citation of
  * each printed figure, then the method caveat. */
-function footnotes(comparisons: Record<GenderMeasure, Comparison>, overview: Overview): string[] {
-  const lines = ["A gap in a line = no value reported for that year; a missing value is never shown as 0 and never bridged. " +
+function footnotes(comparisons: Record<GenderMeasure, Comparison>, overview: Overview): (string | ChartNote)[] {
+  const lines: (string | ChartNote)[] = ["A gap in a line = no value reported for that year; a missing value is never shown as 0 and never bridged. " +
     `${WORLD_LABEL} = WIPO's world figure (code ZZ), as published.`];
   const seen = new Set<string>();
   for (const measure of MEASURES) {
@@ -223,25 +223,25 @@ function footnotes(comparisons: Record<GenderMeasure, Comparison>, overview: Ove
       lines.push(...groupMeasureNotes(measure, entry.label, entry.group, overview));
     }
   }
-  return [...lines, ...genderCaveat(overview)];
+  return [...lines, ...genderCaveatNotes(overview)];
 }
 
 /** Footnote lines of one group measure: how its values came about (computed with "n of m" and coverage explained, or not
  * computable) and WIPO's citation of each printed figure. */
 function groupMeasureNotes(measure: GenderMeasure, label: string,
-  group: { members: number; total: number; unlisted: string[]; wipoYears: number[]; source?: GroupGenderSource }, overview: Overview): string[] {
-  const lines: string[] = [];
+  group: { members: number; total: number; unlisted: string[]; wipoYears: number[]; source?: GroupGenderSource }, overview: Overview): (string | ChartNote)[] {
+  const lines: (string | ChartNote)[] = [];
   if (measure === "women_any") {
     const floor = coverageFloorText(overview);
     const { members, total, unlisted } = group;
     const left = unlisted.length ? `; ${unlistedMembersText(unlisted, total)}`
       : members < total ? `; ${total - members} of the ${total} members have no PCT publications data` : "";
-    lines.push(`${label}: ${GENDER_BASIS_LABEL.computed}. “n of m members” = the members with a published share, of the ` +
+    lines.push({ text: `${label}: ${GENDER_BASIS_LABEL.computed}. “n of m members” = the members with a published share, of the ` +
       `${members} members with PCT publications data${left}. Coverage = the share of the group's PCT publications held by the members with ` +
-      `a published share${floor === null ? "" : `, at least ${floor} for a value`}.`);
+      `a published share${floor === null ? "" : `, at least ${floor} for a value`}.`, essential: REGIONAL_ESTIMATE_ESSENTIAL });
   } else {
-    lines.push(`${label}: ${MEASURE_NAME[measure]} is ${genderNullText("not_computable", overview)}` +
-      (group.wipoYears.length ? `, except where WIPO prints a figure (${group.wipoYears.join(", ")}).` : "."));
+    lines.push(essentialNote(`${label}: ${MEASURE_NAME[measure]} is ${genderNullText("not_computable", overview)}` +
+      (group.wipoYears.length ? `, except where WIPO prints a figure (${group.wipoYears.join(", ")}).` : ".")));
   }
   return [...lines, ...printedFigureLines(measure, label, group)];
 }
@@ -282,7 +282,7 @@ function womenCardContent(spec: CardSpec, overview: Overview): CardContent | nul
       draw: () => h("p", { class: NO_VALUE_CLASS }, `WIPO publishes no women-inventor share for ${label}`),
       table: { headers: ["Measure", "Figure", "Note"], numeric: [false, true, false],
         rows: MEASURES.map((measure): TableCell[] => [GENDER_TITLES[measure], "–", "no data reported: WIPO publishes no figure for any year"]) },
-      footnotes: genderCaveat(overview),
+      footnotes: genderCaveatNotes(overview),
       source: present(spec.ownSources),
     };
   }

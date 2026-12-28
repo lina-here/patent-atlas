@@ -2,11 +2,12 @@
 // continent share, size vs growth, PCT monthly heat strip. Every number and year in titles and notes is read from
 // overview.json (no figure typed here).
 import type { Atlas, GroupItem } from "./atlas";
+import { addChapters } from "./chapters";
 import { CONTINENT_NAMES_PROBLEM, renderChartCard, renderProblemCard, replaceChart, type CardContext, type ChartSpec } from "./chartCard";
 import { barChart, chartWidth, lineChart, minChartHeight, minMapHeight, type LinePoint } from "./charts";
 import { MONTH_LABELS, heatStripChart, rankRaceChart, scatterChart, shareAreaChart } from "./overviewCharts";
 import type { ContinentShare, Overview, SeriesId, WorldId, YearMap } from "./data";
-import { h, formatCount } from "./dom";
+import { h, formatCount, restoredVisit } from "./dom";
 import { fixedPercent } from "./format";
 import { nullReasonText } from "./groupText";
 import { mapCard, mapOptions, type MapContext } from "./map";
@@ -169,7 +170,19 @@ function sortedYears(keys: string[]): number[] {
   return keys.map(Number).sort((a, b) => a - b);
 }
 
-function rankRace(overview: Overview): CardBuilder["build"] {
+/** Each origin's last year in the top before each time it left it: the chart without run labels names only line ends. */
+function rankExits({ rows, top }: Overview["rank_race"], topYear: number): HTMLElement | undefined {
+  const entries = rows.flatMap(({ label, ranks }) => {
+    const inTop = (year: number): boolean => (ranks[String(year)] ?? Infinity) <= top;
+    const exits = sortedYears(Object.keys(ranks)).filter((year) => year < topYear && inTop(year) && !inTop(year + 1));
+    return exits.length > 0 ? [h("div", {}, h("dt", {}, label), h("dd", {}, exits.join(", ")))] : [];
+  });
+  if (entries.length === 0) return undefined;
+  return h("div", { class: "rank-exits" }, h("strong", {}, `Last year in the top ${top} before each exit`), h("dl", {}, entries));
+}
+
+/** `runLabels`: names in the plot where a line stops (embed, wallboard, focus view); else the exits are listed in the notes. */
+function rankRace(overview: Overview, runLabels: boolean): CardBuilder["build"] {
   return () => {
     const source = overview.sources.origin_apps;
     const race = overview.rank_race;
@@ -192,7 +205,8 @@ function rankRace(overview: Overview): CardBuilder["build"] {
       title: `Top ${race.top} origins, ranked, ${years[0]}–${years[years.length - 1]}`,
       note: `Rank by patent applications by applicant's origin, 1 at the top; a line breaks in a year the country ranks below ${race.top}. ` +
         "Countries with equal applications share a rank and the next rank is skipped; the figures name every country at a rank.",
-      draw: (width, height) => rankRaceChart(race.rows, { top: race.top, years, width, height }),
+      draw: (width, height) => rankRaceChart(race.rows, { top: race.top, years, width, height, runLabels }),
+      detailsLead: runLabels ? undefined : rankExits(race, overview.top_year),
       table: {
         headers,
         rows: [...years].reverse().map((year) => [String(year), ...Array.from({ length: race.top }, (_, index) => ranked(year, index + 1))]),
@@ -217,7 +231,7 @@ function omissionReason(overview: Overview, series: SeriesId, year: number): str
   return reason ? `no data reported: ${nullReasonText(reason, overview)}` : "no data reported";
 }
 
-function continentShare(overview: Overview, groups: GroupItem[] | null, idPrefix?: string): CardBuilder["build"] {
+function continentShare(overview: Overview, groups: GroupItem[] | null): CardBuilder["build"] {
   return () => {
     const series: SeriesId = "origin_apps";
     const source = overview.sources[series];
@@ -253,7 +267,7 @@ function continentShare(overview: Overview, groups: GroupItem[] | null, idPrefix
       title: `Continents' share of world patent applications by origin, ${shown[0]}–${years[years.length - 1]}`,
       note: `Each continent's applications as a share of the world total; the hatched band (“${block.unallocated_label}”) is the part of the ` +
         "world total no continent accounts for. Years left out are named under the chart.",
-      draw: (width, height) => shareAreaChart(layers, { years: chartYears, width, height, format: (share) => `${fixedPercent(share, decimals)}%`, idPrefix }),
+      draw: (width, height) => shareAreaChart(layers, { years: chartYears, width, height, format: (share) => `${fixedPercent(share, decimals)}%` }),
       table: {
         headers: ["Year", ...ids.map((id) => labels[id]), bandLabel, "In the chart"],
         rows: [...years].reverse().map((year) => [String(year), ...ids.map((id) => valueOf(id, year)), bandOf(year),
@@ -295,8 +309,10 @@ function sizeGrowth(overview: Overview, groups: GroupItem[] | null): CardBuilder
         numeric: [false, false, true, true],
       },
       footnotes: [
-        ...(noGrowth.length === 0 ? [] : [`Not plotted, growth over ${years} years cannot be computed (no value ${years} years earlier, or a zero value then): ` +
-          `${noGrowth.map((entry) => `${entry.label} (${formatCount(entry.value)} applications)`).join(", ")}.`]),
+        ...(noGrowth.length === 0 ? [] : [{
+          text: `Not plotted, growth over ${years} years cannot be computed (no value ${years} years earlier, or a zero value then): ` +
+            `${noGrowth.map((entry) => `${entry.label} (${formatCount(entry.value)} applications)`).join(", ")}.`,
+          essential: "Growth is omitted where the starting value is missing or zero." }]),
         originAbroadNote(overview),
       ],
       source,
@@ -304,7 +320,7 @@ function sizeGrowth(overview: Overview, groups: GroupItem[] | null): CardBuilder
   };
 }
 
-function pctMonthly(overview: Overview, idPrefix?: string): CardBuilder["build"] {
+function pctMonthly(overview: Overview): CardBuilder["build"] {
   return () => {
     const source = overview.pct_monthly_source;
     const years = sortedYears(Object.keys(overview.pct_monthly ?? {}));
@@ -314,7 +330,7 @@ function pctMonthly(overview: Overview, idPrefix?: string): CardBuilder["build"]
     return {
       title: `PCT applications by month, ${years[0]}–${years[years.length - 1]}`,
       note: `WIPO's PCT total (all receiving offices) by filing month; colour runs from the lowest to the highest month, see legend. ${PCT_LATE_FILINGS}`,
-      draw: (width, height) => heatStripChart(cells, { years, width, height, noDataLabel: "no data reported", valueLabel: "PCT applications", idPrefix }),
+      draw: (width, height) => heatStripChart(cells, { years, width, height, noDataLabel: "no data reported", valueLabel: "PCT applications" }),
       table: {
         headers: ["Year", ...MONTH_LABELS],
         rows: [...years].reverse().map((year) => [String(year), ...overview.pct_monthly[String(year)]]),
@@ -327,21 +343,11 @@ function pctMonthly(overview: Overview, idPrefix?: string): CardBuilder["build"]
 
 type DrawnCard = { shell: HTMLElement; content: CardContent; width: number };
 
-/** Spare height in a card of fixed height (a slide's): the room its foot (`.chart-tools`, pushed down by an auto margin)
- * leaves above it. 0 when the card's height follows its content (an open panel grows the stage) or it has no tools. */
-function spareHeight(shell: HTMLElement): number {
-  const tools = shell.querySelector<HTMLElement>(":scope > .chart-tools");
-  const above = tools?.previousElementSibling;
-  if (!tools || !above) return 0;
-  return Math.floor(tools.getBoundingClientRect().top - above.getBoundingClientRect().bottom - parseFloat(getComputedStyle(above).marginBottom));
-}
-
-/** Fit (wallboard, rotation focus, embed, dashboard carousel): the chart takes only the height its room has left once the
+/** Fit (wallboard, rotation focus, embed): the chart takes only the height its room has left once the
  * text around it is laid out (`room` = the slide's stage, else the viewport), so nothing scrolls. Measured, never a text
  * budget: text wraps differently in each fallback font. A chart shrinks to `draw`'s own height (never below
- * `minChartHeight`); the map, drawn by CSS, gets a maximum height instead (never below `minMapHeight`). `fill` (carousel,
- * a card as high as its stage): a chart also grows into the card's spare height, so no blank band sits above the tools. */
-function fitToRoom(card: DrawnCard, room?: HTMLElement, fill = false): void {
+ * `minChartHeight`); the map, drawn by CSS, gets a maximum height instead (never below `minMapHeight`). */
+function fitToRoom(card: DrawnCard, room?: HTMLElement): void {
   // a redrawn chart may not take exactly the height asked (margins, rounding): measured again, a few tries at most
   for (let attempt = 0; attempt < FIT_ATTEMPTS; attempt += 1) {
     const overflow = room
@@ -351,15 +357,7 @@ function fitToRoom(card: DrawnCard, room?: HTMLElement, fill = false): void {
     if (!visual) return;
     const map = visual instanceof SVGElement && visual.classList.contains("map-svg");
     const current = visual.getBoundingClientRect().height;
-    if (overflow <= 0) {
-      // the last try is left for a shrink, should the grown chart overshoot
-      const spare = fill && !map && attempt < FIT_ATTEMPTS - 1 ? spareHeight(card.shell) : 0;
-      if (spare < 1) return;
-      const grown = card.content.draw(card.width, current + spare) as SVGElement;
-      replaceChart(card.shell, grown);
-      if (grown.getBoundingClientRect().height <= current) return; // drawn at its largest
-      continue;
-    }
+    if (overflow <= 0) return;
     const height = Math.max(map ? minMapHeight() : card.content.minHeight?.(card.width) ?? minChartHeight(), current - overflow);
     if (height >= current) return; // at its smallest
     if (map) visual.style.maxHeight = `${height}px`;
@@ -371,7 +369,7 @@ function fitToRoom(card: DrawnCard, room?: HTMLElement, fill = false): void {
  * settles; open panels and theme choices stay as they are. `fit`: redraws on any resize and fits the room's height again
  * (`room` observed too; none = the viewport, and the body observed: text laid out after the fit, such as notices, grows
  * it). Returns the function that stops it. */
-function redrawOnResize(cards: DrawnCard[], fit: boolean, room?: HTMLElement, fill = false): () => void {
+function redrawOnResize(cards: DrawnCard[], fit: boolean, room?: HTMLElement): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const redraw = (): void => {
     clearTimeout(timer);
@@ -385,7 +383,7 @@ function redrawOnResize(cards: DrawnCard[], fit: boolean, room?: HTMLElement, fi
         const several = card.shell.querySelector(`.chart-figure > [${REDRAW_ATTRIBUTE}]`);
         if (several) several.replaceWith(card.content.draw(width));
         else if (card.shell.querySelector(".chart-figure > svg")) replaceChart(card.shell, card.content.draw(width) as SVGElement);
-        if (fit) fitToRoom(card, room, fill);
+        if (fit) fitToRoom(card, room);
       }
     }, RESIZE_SETTLE_MS);
   };
@@ -426,12 +424,11 @@ function redrawOnState(shell: HTMLElement, builder: CardBuilder, ctx: CardContex
 }
 
 /** Fills `grid` with one card per builder, in order (overview, country and office pages); `opts.fit` = fitted to the
- * viewport height (rotation focus, embed), `opts.fitTo` = fitted to that element's height (a slide's stage), `opts.fill` = with
- * `fitTo`, the chart also grows into its card's spare height (fitToRoom). Cards
+ * viewport height (rotation focus, embed), `opts.fitTo` = fitted to that element's height (a slide's stage). Cards
  * are placed first, so each chart is drawn at its card's real width; `?chart=<id>` scrolls to that card (full page). Returns the
  * function that removes the resize observers and listeners. */
 export function renderCards(grid: HTMLElement, builders: CardBuilder[], ctx: CardContext,
-  opts: { fit?: boolean; fitTo?: HTMLElement; fill?: boolean } = {}): () => void {
+  opts: { fit?: boolean; fitTo?: HTMLElement } = {}): () => void {
   const fit = Boolean(opts.fit || opts.fitTo);
   // classes set before placing, so each chart is measured at its final width
   const shells = builders.map((builder) => h("section", { class: `card chart-card${builder.wide ? " chart-card--wide" : ""}` }));
@@ -441,7 +438,7 @@ export function renderCards(grid: HTMLElement, builders: CardBuilder[], ctx: Car
     const shell = shells[index];
     const content = builder.build();
     if (!content) {
-      if (builder.problem) renderProblemCard(shell, builder.id, builder.problem.title, builder.problem.message, ctx.idPrefix);
+      if (builder.problem) renderProblemCard(shell, builder.id, builder.problem.title, builder.problem.message);
       else shell.remove();
       return;
     }
@@ -451,14 +448,14 @@ export function renderCards(grid: HTMLElement, builders: CardBuilder[], ctx: Car
     renderChartCard(shell, { id: builder.id, ...rest, visual }, cardContext(builder, ctx));
     // charts only (fit: all): tiles, map scale by CSS; REDRAW_ATTRIBUTE = an HTML figure of several charts (women trend)
     if (visual instanceof SVGElement || visual.hasAttribute(REDRAW_ATTRIBUTE) || fit) cards.push({ shell, content, width });
-    if (fit) fitToRoom({ shell, content, width }, opts.fitTo, opts.fill);
+    if (fit) fitToRoom({ shell, content, width }, opts.fitTo);
     if (builder.params) redrawOnState(shell, builder, ctx);
   });
-  const stop = redrawOnResize(cards, fit, opts.fitTo, opts.fill);
+  const stop = redrawOnResize(cards, fit, opts.fitTo);
   // not in compact mode: scrollIntoView inside an iframe would scroll the host page; not in a slide's stage (`fitTo`):
-  // its `chart` names the slide, and the page (dashboard) opens at its top
+  // its `chart` names the slide
   const wanted = ctx.compact || opts.fitTo ? undefined : ctx.params.chart;
-  if (wanted) shells.find((shell) => shell.dataset.chart === wanted)?.scrollIntoView();
+  if (wanted && !restoredVisit()) shells.find((shell) => shell.dataset.chart === wanted)?.scrollIntoView();
   return stop;
 }
 
@@ -474,12 +471,13 @@ export function worldCards(overview: Overview, atlas: Atlas | null, ctx: MapCont
       `A PCT year is shown once WIPO reports all its months. ${PCT_LATE_FILINGS}`) },
     { id: "top-origins", build: topOrigins(overview) },
     { id: "fastest-growers", build: fastestGrowers(overview) },
-    { id: "rank-race", build: rankRace(overview) },
-    { id: "continent-share", build: continentShare(overview, groups, ctx.idPrefix), problem: continentNamesProblem(overview, groups, "continent-share") },
-    treemapCard(overview, ctx.idPrefix),
+    // run labels stay on compact cards and on the card shown alone (`?rotate=&chart=`)
+    { id: "rank-race", build: rankRace(overview, Boolean(ctx.compact || (ctx.params.rotate && ctx.params.chart === "rank-race"))) },
+    { id: "continent-share", build: continentShare(overview, groups), problem: continentNamesProblem(overview, groups, "continent-share") },
+    treemapCard(overview),
     shareShiftCard(overview),
     { id: "size-growth", build: sizeGrowth(overview, groups), problem: continentNamesProblem(overview, groups, "size-growth") },
-    { id: "pct-monthly", build: pctMonthly(overview, ctx.idPrefix) },
+    { id: "pct-monthly", build: pctMonthly(overview) },
   ];
 }
 
@@ -493,8 +491,8 @@ export function focusCard(overview: Overview, atlas: Atlas | null, ctx: MapConte
   return builder;
 }
 
-/** Fills `grid` with the overview cards: the map across the top, trends paired, then the two ranked lists (equal
- * heights side by side). */
+/** Fills `grid` with the overview cards in their sections, the map first, and puts the chart index before it. */
 export function renderWorldCharts(grid: HTMLElement, overview: Overview, atlas: Atlas | null, ctx: CardContext): void {
   renderCards(grid, worldCards(overview, atlas, ctx), ctx);
+  addChapters(grid);
 }

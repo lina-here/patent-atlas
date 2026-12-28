@@ -37,6 +37,9 @@ test("country page: three chart cards and tiles; origin total of the latest year
   const swiss = entity("CH");
   await page.goto("/?country=CH");
   await expect(page.locator("h1")).toHaveText(swiss.label);
+  await expect(page.locator(".entity-intro .kicker")).toHaveText("Country profile");
+  await expect(page.locator(".entity-intro .lede")).toHaveText("Country · WIPO code CH");
+  await expect(page.locator(".entity-intro .picker input")).toHaveAttribute("placeholder", "Name or code, e.g. CH, EP, Europe");
   for (const id of COUNTRY_CHARTS) {
     await expect(page.locator(`.chart-card[data-chart="${id}"] svg`).first()).toBeVisible();
   }
@@ -157,6 +160,7 @@ test("office page shows the office chart only, with resident share and no rank",
   const epo = entity("EP");
   await page.goto("/?office=EP");
   await expect(page.locator("h1")).toHaveText(epo.label);
+  await expect(page.locator(".entity-intro .kicker")).toHaveText("Regional office profile");
   await expect(page.locator('.chart-card[data-chart="office-apps"] svg').first()).toBeVisible();
   for (const id of ["origin-apps", "pct-origin"]) await expect(page.locator(`.chart-card[data-chart="${id}"]`)).toHaveCount(0);
   const last = String(overview.last_year.office_apps);
@@ -194,6 +198,7 @@ test("no-data country: 'no data reported', no charts, no zeros", async ({ page }
   await expect(page.locator("main")).toContainText("No data reported");
   await expect(page.locator(".chart-card")).toHaveCount(0);
   await expect(page.locator(".tile-value")).toHaveCount(0);
+  await expect(page.locator(".series-index")).toHaveCount(0);
   await expect(page.locator("#notices")).toBeHidden();
   expect(errors).toEqual([]);
 });
@@ -226,7 +231,7 @@ test("former entity: badge and no rank tile", async ({ page }) => {
 });
 
 test("picker: search lists matches in groups; keyboard selection opens the page and keeps the theme", async ({ page }) => {
-  await page.goto("/?theme=paper");
+  await page.goto("/?theme=dark");
   const search = page.getByRole("combobox", { name: /country or office/i });
   await search.fill("swi");
   const results = page.locator(".picker-results");
@@ -239,7 +244,7 @@ test("picker: search lists matches in groups; keyboard selection opens the page 
   await search.press("ArrowDown");
   await search.press("Enter");
   await expect(page).toHaveURL(/country=CH/);
-  await expect(page).toHaveURL(/theme=paper/);
+  await expect(page).toHaveURL(/theme=dark/);
   await expect(page.locator("h1")).toHaveText(entity("CH").label);
   // the picker is on entity pages too; an office opens the office page
   await page.getByRole("combobox", { name: /country or office/i }).fill("European Patent");
@@ -336,6 +341,21 @@ test("national office code redirects to its country page; regional code as count
   await expect(page.locator("#notices")).toContainText("left out");
 });
 
+test("jump to a chart: one option per card; choosing does nothing, Go focuses and shows that card", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto("/?country=CH");
+  const select = page.getByLabel("Jump to a chart");
+  await expect(select).toBeVisible(); // added once the cards are drawn
+  await expect(select.locator("option")).toHaveText(await page.locator("#charts .card h2").allTextContents());
+  const target = page.locator('.chart-card[data-chart="pct-origin"]');
+  await select.selectOption("pct-origin");
+  await expect(target).not.toBeInViewport();
+  await page.getByRole("button", { name: "Go", exact: true }).click();
+  await expect(target).toBeFocused();
+  await expect(target).toBeInViewport();
+  await expect(page).toHaveURL(/\?country=CH$/);
+});
+
 test("chart param scrolls to that card", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
   await page.goto("/?country=CH&chart=pct-origin");
@@ -389,12 +409,12 @@ test("country origin card and region comparison carry the pre-origin_abroad_from
   const note = new RegExp(`Before ${overview.method.origin_abroad_from}, .*origin “Abroad” is near-empty`);
   const origin = page.locator('.chart-card[data-chart="origin-apps"]');
   await expect(origin.locator("svg").first()).toBeVisible();
-  await expect(origin.locator(".chart-footnote", { hasText: /near-empty/ })).toHaveText(note);
+  await expect(origin.locator(".chart-footnote:not(.essential)", { hasText: /near-empty/ })).toHaveText(note);
   for (const id of ["office-apps", "pct-origin", "entity-tiles"]) {
-    await expect(page.locator(`.chart-card[data-chart="${id}"] .chart-footnote`, { hasText: /near-empty/ }), id).toHaveCount(0);
+    await expect(page.locator(`.chart-card[data-chart="${id}"] .chart-footnote:not(.essential)`, { hasText: /near-empty/ }), id).toHaveCount(0);
   }
   const compare = page.locator('.chart-card[data-chart="region-compare"]');
-  await expect(compare.locator(".chart-footnote", { hasText: /near-empty/ })).toHaveText(note);
+  await expect(compare.locator(".chart-footnote:not(.essential)", { hasText: /near-empty/ })).toHaveText(note);
 });
 
 test("key-figure tiles of a former entity whose origin year is before origin_abroad_from carry the origin note", async ({ page }) => {
@@ -411,7 +431,7 @@ test("key-figure tiles of a former entity whose origin year is before origin_abr
   await page.goto(`/?country=${before!.code}`);
   const tiles = page.locator('.chart-card[data-chart="entity-tiles"]');
   await expect(tiles.locator('[data-series="origin_apps"]')).toBeVisible();
-  await expect(tiles.locator(".chart-footnote", { hasText: /near-empty/ })).toHaveText(note);
+  await expect(tiles.locator(".chart-footnote:not(.essential)", { hasText: /near-empty/ })).toHaveText(note);
   await page.goto(`/?country=${after!.code}`);
   await expect(page.locator('.chart-card[data-chart="entity-tiles"] [data-series="origin_apps"]')).toBeVisible();
   await expect(page.locator('.chart-card[data-chart="entity-tiles"] .chart-footnote', { hasText: /near-empty/ })).toHaveCount(0);
@@ -423,7 +443,7 @@ test("series break (fixture, audit F1): CN office and origin cards say growth in
   await routeSeriesBreaks(page, [entry]);
   await page.goto("/?country=CN");
   for (const id of ["origin-apps", "office-apps"]) {
-    const note = page.locator(`.chart-card[data-chart="${id}"] .chart-footnote`, { hasText: "Series break" });
+    const note = page.locator(`.chart-card[data-chart="${id}"] .chart-footnote:not(.essential)`, { hasText: "Series break" });
     await expect(note, id).toContainText(`Series break ${entry.year}`);
     await expect(note, id).toContainText("summarised from WIPO");
     await expect(note, id).toHaveText(entityBreakNote(entry));

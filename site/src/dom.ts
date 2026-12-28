@@ -27,3 +27,10 @@ function appendChildren(element: HTMLElement, children: Child[]): void {
 export function formatCount(value: number | null | undefined): string {
   return value === null || value === undefined ? "–" : value.toLocaleString("en-US");
 }
+
+/** True on Back/Forward or reload: the browser restores the reader's scroll place, which a scroll to the address's target
+ * would undo. */
+export function restoredVisit(): boolean {
+  const type = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
+  return type === "back_forward" || type === "reload";
+}

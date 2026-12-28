@@ -8,6 +8,8 @@ export type Config = {
   contact: string;
   defaultTheme: string;
   themes: string[];
+  /** Names shown to readers, by theme; a theme without a label shows its name. */
+  themeLabels: Record<string, string>;
   baseUrl: string;
   /** Theme preselected in "Embed" snippets (used when listed in `themes`). */
   embedTheme: string;
@@ -26,9 +28,6 @@ export type Config = {
     minTextPx: number; minTitlePx: number; minFinePrintPx: number;
     slides: { id: string; label: string; params: string }[];
   };
-  /** Dashboard (`?view=dashboard`, dashboard.ts): the carousel's seconds per slide and its slides, ids of `wallboard.slides`
-   * (a chart a dashboard tile already shows is left out with a notice, carousel.ts). */
-  dashboard: { seconds: number; slides: string[] };
   /** World map colour scale: bins of powers of `logBase` (bin 1 = 1 to base-1), the last open-ended; `bins`
    * = their count, one theme colour each (`--map-bin-1`..). A reported 0 and no data have their own swatches.
    * `ratio` = the scale of the per-million and per-GDP metrics: bin 1 = above 0 and below `lowest` × `logBase`, each next
@@ -426,6 +425,8 @@ export type SmeOffice = {
 export type SmeShare = {
   id: string; year: number; scope: string; rows: { label: string; pct: number }[];
   citation: string; page: string; url: string; note?: string;
+  /** Definition of the applicant categories, shown under the table. */
+  definition?: string;
 };
 export type SmeResource = { title: string; publisher: string; text: string; url: string };
 /** A PCT route entry's source: the PCT Applicant's Guide part (`citation`, shown as the link text), its link and the

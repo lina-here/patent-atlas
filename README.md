@@ -13,32 +13,43 @@ site's methods page and `docs/research/`.
 - In VS Code: Terminal > Run Task... > **Preview Patent Snapshot**. The site opens in your browser.
 - Or in a terminal, from this folder: `python3 -m http.server 8123 -b 127.0.0.1 -d site`, then open http://localhost:8123.
 
-Change the look with `?theme=` in the address: `atlas` (default), `paper` (print), `wallboard` (office screen),
-`embed` (inside other sites). Example: http://localhost:8123/?theme=wallboard. Theme list and default:
-`site/config.json`.
+Change the look with the **Theme** menu in the header or with `?theme=` in the address: `atlas` (Light, default),
+`dark`, `wallboard` (office screen), `embed` (inside other sites; the menu does not offer it). Example:
+http://localhost:8123/?theme=dark. Theme list and default: `site/config.json`.
 
-Pages: overview (`index.html`), `methods.html` (sources, formulas, checks), `about.html` (author, how to cite),
-`embed.html` (one chart for other sites, see below). A country or office page is `index.html?country=CH` or
-`?office=EP`; the picker on the overview finds any of them.
+Pages, as the header lists them:
+
+- **Overview** (`index.html`): world totals and leading origins, then the world charts. It replaces the earlier
+  dashboard.
+- **Profiles** (`index.html?view=profiles`): every country, office, region and continent, with a search. A country
+  or office page is `index.html?country=CH` or `?office=EP`.
+- **SMEs** and **Women inventors**, described below.
+
+The footer links to `about.html` (author, how to cite), `methods.html` (sources, formulas, checks) and the
+conference wallboard. Past data versions are listed at `methods.html#versions`. `embed.html` shows one chart for
+other sites (see below). Old addresses redirect: `?view=dashboard` opens the Overview, `?view=releases` the data
+versions, and the former `paper` theme opens Light (Embed on `embed.html`).
 
 New in v0.2a (Atlas): a **world map** (`chart=world-map`; countries, regions or continents, three metrics, a year
 slider, former entities marked "reported under"), **region and continent pages** (`?region=<M49 code>`,
 `?continent=<slug>`: members, totals with "n of m" reporting and the reason for any empty year, a cross-check against
 WIPO's own totals, map zoomed to the members), a **region comparison** on country pages, and four overview charts:
-rank race, region share of world, size versus growth, PCT monthly. `?rotate=<seconds>` in the wallboard theme cycles
-through them. Groupings follow the UN M49 standard (mapping only, source and date on the methods page); map shapes are
-Natural Earth via `world-atlas`, built by `npm run geo:build`. The methods page states the map scale, the
+rank race, region share of world, size versus growth, PCT monthly. `?rotate=<seconds>` on the Overview cycles
+through the views listed in `site/config.json`, for an office screen. Groupings follow the UN M49 standard (mapping
+only, source and date on the methods page); map shapes are Natural Earth via `world-atlas`, built by
+`npm run geo:build`. The methods page states the map scale, the
 groupings and every rule above, each value read from the data or `site/config.json`.
 
 v1 adds a **conference wallboard** (`index.html?view=wallboard`, footer link "Conference wallboard"): a full-screen chart carousel for a TV, driven by keyboard, clicker or remote (S slide picker, H help); keys and slide choice in `methods.html#wallboard`.
 
 New in v0.2 Stage W (women inventors, WIPO's shares by publication year): the page `index.html?view=women-inventors`; chart ids `women-world-trend`, `women-by-field`, `women-ranking`, `entity-women` (with `country=`), `group-women` (with `region=` or `continent=`) and the map metrics `metric=women_any`, `metric=women_share`; method in `methods.html#women-inventors`.
 
-v2a adds a **dashboard** (`index.html?view=dashboard`): key figures, the world map and a carousel of charts on one
-page. The carousel starts paused; add `&rotate=<seconds>` to play it on an office screen. New charts: a **treemap** of
+v2a adds four **key figures** (world patent and PCT applications with their change on the year, the top origin, the
+fastest grower among the top origins), each embeddable by id (`embed.html?chart=key-world-patents`, `key-world-pct`,
+`key-top-origin`, `key-top-grower`). New charts: a **treemap** of
 patent applications by origin in the latest year, grouped by continent, and **share shift**, the change in the top
 origins' shares of the world total, in percentage points. The map has a **PCT membership** layer: the Contracting
-States in each year, from WIPO's list. Methods: `methods.html#dashboard` and `methods.html#pct-membership`.
+States in each year, from WIPO's list. Methods: `methods.html#key-figures-embed` and `methods.html#pct-membership`.
 
 The **SMEs page** (`index.html?view=smes`, "SMEs" in the header) compares fee reductions and other support for SMEs at
 the IP5 offices, each with that office's own definitions, and shows who files patent applications as WIPO and the EPO
@@ -62,7 +73,7 @@ source line and a link back to Patent Snapshot; the source line cannot be remove
   published, so the button then copies your local preview address, which only works on this computer.
 - `<embedTheme>` is `embedTheme` in `site/config.json`, the theme the Embed button preselects.
 - `<embedHeight>` is `embedHeight` in `site/config.json`. It fits the line charts in the `<embedTheme>` theme. Rankings, key
-  figures and the larger themes (`atlas`, `paper`, `wallboard`) are taller: if the frame shows a scrollbar, give it
+  figures and the larger themes (`atlas`, `dark`, `wallboard`) are taller: if the frame shows a scrollbar, give it
   more height.
 - `chart=` names the chart: `world-trend`, `pct-world-trend`, `top-origins`, `fastest-growers`, `rank-race`,
   `continent-share`, `size-growth`, `pct-monthly`, `treemap`, `share-shift`, the key figures `key-world-patents`,

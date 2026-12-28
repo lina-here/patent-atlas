@@ -61,10 +61,11 @@ test("embed: markup in ?chart= is neither drawn nor repeated", async ({ page }) 
   await expectNotEchoed(page);
 });
 
-test("dashboard: a sentence in rotate is not repeated; the notice still says it was ignored", async ({ page }) => {
+test("retired dashboard address: a sentence in rotate is dropped with the view, never repeated or noticed", async ({ page }) => {
   await page.goto(`/?view=dashboard&rotate=${said}`);
-  await expect(page.locator("#notices")).toContainText(`Invalid rotate: ${NOT_SHOWN}`);
-  await expect(page.locator(".dashboard .chart-card").first()).toBeVisible();
+  await expect(page.locator("section.lead")).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+  await expect(page.locator("#notices")).toBeHidden();
   await expectNotEchoed(page);
 });
 

@@ -70,8 +70,10 @@ test("?region=030 lists Eastern Asia's members incl. CN; totals with coverage an
   const file = groupFile("030");
   await page.goto("/?region=030");
   await expect(page.locator("h1")).toHaveText(group.label);
+  await expect(page.locator(".entity-intro .kicker")).toHaveText("Region profile");
   const members = card(page, "group-members");
-  await expect(members.locator(".chart-figure table tbody tr")).toHaveCount(group.members.length);
+  await expect(page.getByLabel("Jump to a chart").locator("option").first()).toHaveText(`Members of ${group.label}`);
+  await expect(members.locator(".group-members tbody tr")).toHaveCount(group.members.length);
   const china = members.locator(".chart-figure").getByRole("link", { name: LABELS.get("CN"), exact: true });
   await expect(china).toHaveAttribute("href", /\?country=CN(&|$)/);
   const origin = file.series.origin_apps;
@@ -98,6 +100,37 @@ test("?region=030 lists Eastern Asia's members incl. CN; totals with coverage an
   expect(errors).toEqual([]);
 });
 
+test("narrow screen: the short member list stands in for the table, same members and figures", async ({ page }) => {
+  const group = groups.find((item) => item.id === "europe") as GroupItem;
+  await page.goto("/?continent=europe");
+  await expect(page.locator(".entity-intro .kicker")).toHaveText("Continent profile");
+  const members = card(page, "group-members");
+  const full = members.locator(".group-members");
+  const short = members.getByRole("region", { name: /^Members: / });
+  await expect(full).toBeVisible();
+  await expect(members.locator(".short-list")).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(full).toBeHidden();
+  await expect(short).toBeVisible();
+  // its name lists the series shown, as the caption does (office and origin figures named apart)
+  const caption = (await short.locator("caption").textContent()) ?? "";
+  await expect(short).toHaveAttribute("aria-label", `Members: ${caption.split(" · ").join("; ")}`);
+  await expect(short.locator("tbody tr")).toHaveCount(group.members.length);
+  // full table: Country, Code, Region, then one column per series; the short list drops Code and Region as columns
+  const headers = await full.locator("thead th").allTextContents();
+  const rows = await full.locator("tbody tr").evaluateAll((list) =>
+    list.map((row) => [...row.children].map((cell) => cell.textContent)));
+  const columns = short.locator("thead th");
+  await expect(columns).toHaveCount(headers.length - 2);
+  for (const [index, header] of headers.slice(3).entries()) {
+    await expect(columns.nth(index + 1)).toHaveAttribute("aria-label", header);
+  }
+  const shortRows = await short.locator("tbody tr").evaluateAll((list) =>
+    list.map((row) => [...row.children].map((cell) => cell.textContent)));
+  expect(shortRows).toEqual(rows.map(([country, code, region, ...values]) =>
+    [`${country}${code}${region === "–" ? "" : region}`, ...values]));
+});
+
 test("region page map: zoomed to the members (CN inside the frame, BR outside)", async ({ page }) => {
   await page.goto("/?region=030");
   const svg = card(page, "world-map").locator("svg.map-svg");
@@ -119,7 +152,7 @@ test("a region with a former entity names it (Soviet Union, Eastern Europe)", as
     groupFile(group.id).former_notes.some((note) => note.former === "SU"))?.id as string;
   await page.goto(`/?region=${id}`);
   await openNotes(card(page, "origin-apps"));
-  await expect(card(page, "origin-apps").locator(".chart-footnote", { hasText: LABELS.get("SU") as string })).toBeVisible();
+  await expect(card(page, "origin-apps").locator(".chart-footnote:not(.essential)", { hasText: LABELS.get("SU") as string })).toBeVisible();
 });
 
 test("member sum names a former entity's figure it leaves out in that year (fixture: SU reports 2000 for RU)", async ({ page }) => {
@@ -151,14 +184,14 @@ test("?continent=europe: basis per series, cross-check note, and the true 'n of 
   await expect(card(page, "pct-origin").locator(".chart-note")).toContainText("WIPO's own regional total");
   await expect(card(page, "origin-apps").locator(".chart-note")).toContainText("Sum of the member countries");
   await openNotes(card(page, "pct-origin"));
-  await expect(card(page, "pct-origin").locator(".chart-footnote", { hasText: "Cross-check" })).toBeVisible();
-  await expect(card(page, "origin-apps").locator(".chart-footnote", { hasText: "Cross-check" })).toHaveCount(0);
+  await expect(card(page, "pct-origin").locator(".chart-footnote:not(.essential)", { hasText: "Cross-check" })).toBeVisible();
+  await expect(card(page, "origin-apps").locator(".chart-footnote:not(.essential)", { hasText: "Cross-check" })).toHaveCount(0);
   // a member WIPO does not list for the series is named; m = the listed members
   const origin = file.series.origin_apps;
   const listed = mapValues("origin_apps");
   const unlisted = group.members.filter((code) => !(code in listed));
   expect(unlisted.length).toBe(group.members.length - origin.members);
-  const coverage = card(page, "origin-apps").locator(".chart-footnote", { hasText: "n of m" });
+  const coverage = card(page, "origin-apps").locator(".chart-footnote:not(.essential)", { hasText: "n of m" });
   await expect(coverage).toContainText(`${origin.members} members WIPO lists`);
   for (const code of unlisted) await expect(coverage).toContainText(`${LABELS.get(code)} (${code})`);
   await expect(card(page, "world-map")).toBeVisible();
@@ -178,7 +211,7 @@ test("unknown region or continent: notice, and the overview", async ({ page }) =
   for (const [url, text] of [["/?region=999", "Unknown region: 999"], ["/?continent=atlantis", "Unknown continent: atlantis"]]) {
     await page.goto(url);
     await expect(page.locator("#notices")).toContainText(text);
-    await expect(page.locator(".hero h1")).toBeVisible();
+    await expect(page.locator(".hero h2")).toBeVisible();
   }
 });
 
@@ -233,7 +266,7 @@ for (const [brazil, panelTotal, expected] of [[250, 1000, "25.00%"], [12_345, 10
     const last = await patchCompareShare(page, brazil, panelTotal);
     await page.goto("/?country=BR");
     const compare = card(page, "region-compare");
-    await expect(compare.locator(".chart-footnote", { hasText: "Share of" })).toContainText(`${expected} in ${last}.`);
+    await expect(compare.locator(".chart-footnote:not(.essential)", { hasText: "Share of" })).toContainText(`${expected} in ${last}.`);
     const rows = await showFigures(compare);
     await expect(rows.first().locator("td").first()).toHaveText(last);
     await expect(rows.first().locator("td").nth(5)).toHaveText(expected);
@@ -320,14 +353,14 @@ test("?continent=africa PCT card: basis and cross-check notes name only members 
   for (const code of extra) await expect(pctNote).toContainText(`${LABELS.get(code)} (${code})`);
   await expect(pctNote).not.toContainText("regional offices");
   await expect(pctNote).not.toContainText("estimates");
-  const pctCheck = pctCard.locator(".chart-footnote", { hasText: "Cross-check:" });
+  const pctCheck = pctCard.locator(".chart-footnote:not(.essential)", { hasText: "Cross-check:" });
   await expect(pctCheck).toHaveCount(1);
   await expect(pctCheck).toContainText("as WIPO's total counts the same countries and codes");
   await expect(pctCheck).not.toContainText("estimates");
   // the office card keeps its own wording, from the same source
   const officeCard = card(page, "office-apps");
   await expect(officeCard.locator(".chart-note")).toContainText("regional offices and WIPO's estimates for offices that did not report");
-  await expect(officeCard.locator(".chart-footnote", { hasText: "Cross-check:" })).toContainText("adds estimates for offices that do not report");
+  await expect(officeCard.locator(".chart-footnote:not(.essential)", { hasText: "Cross-check:" })).toContainText("adds estimates for offices that do not report");
   expect(errors).toEqual([]);
 });
 
@@ -335,7 +368,7 @@ test("?continent=europe PCT card: the basis names Europe's unlisted origins, as 
   await page.goto("/?continent=europe");
   const pctCard = card(page, "pct-origin");
   await expect(pctCard.locator(".chart-note")).toContainText(`${(groups.find((item) => item.id === "europe") as GroupItem).label} also counts a few origins WIPO does not list`);
-  await expect(pctCard.locator(".chart-footnote", { hasText: "Cross-check:" })).toContainText("also counts a few origins it does not list as countries");
+  await expect(pctCard.locator(".chart-footnote:not(.essential)", { hasText: "Cross-check:" })).toContainText("also counts a few origins it does not list as countries");
 });
 
 test("country without an origin series: the note blames the country, not the region's panel (BR with its origin series removed)", async ({ page }) => {
@@ -383,7 +416,7 @@ test("region-compare footnote lists the panel members by name, not WIPO code", a
   const panel = groupFile(regionOf("BR").id).series.origin_apps.panel as NonNullable<GroupSeries["panel"]>;
   const names = panel.members.map((code) => LABELS.get(code) as string).sort((a, b) => a.localeCompare(b));
   await page.goto("/?country=BR");
-  const footnote = card(page, "region-compare").locator(".chart-footnote", { hasText: "Panel members" });
+  const footnote = card(page, "region-compare").locator(".chart-footnote:not(.essential)", { hasText: "Panel members" });
   await expect(footnote).toHaveText(`Panel members: ${names.join(", ")}.`);
   await expect(footnote).not.toContainText("WIPO codes");
 });
@@ -440,12 +473,12 @@ test("series break (fixture, audit F1): China's continent and region totals carr
     [`/?region=${region.id}`, ["origin-apps"]]] as const) {
     await page.goto(address);
     for (const id of cards) {
-      const note = card(page, id).locator(".chart-footnote", { hasText: "Series break" });
+      const note = card(page, id).locator(".chart-footnote:not(.essential)", { hasText: "Series break" });
       await expect(note, `${address} ${id}`).toContainText(`Includes ${entry.label}`);
       await expect(note, `${address} ${id}`).toHaveText(includesBreakNote(entry));
     }
     await expect(card(page, "pct-origin").locator("svg").first()).toBeVisible();
-    await expect(card(page, "pct-origin").locator(".chart-footnote", { hasText: "Series break" }), address).toHaveCount(0);
+    await expect(card(page, "pct-origin").locator(".chart-footnote:not(.essential)", { hasText: "Series break" }), address).toHaveCount(0);
   }
   await page.goto("/?continent=europe");
   await expect(card(page, "origin-apps").locator("svg").first()).toBeVisible();
@@ -464,7 +497,7 @@ test("series break (fixture): the region comparison of JP, in China's region, ca
   const entry = fixtureBreak((panel!.first as number) + 1);
   await routeSeriesBreaks(page, [entry]);
   await page.goto(`/?country=${member}`);
-  const note = card(page, "region-compare").locator(".chart-footnote", { hasText: "Series break" });
+  const note = card(page, "region-compare").locator(".chart-footnote:not(.essential)", { hasText: "Series break" });
   await expect(note).toHaveText(includesBreakNote(entry));
   // a break in the window's first year: the year before is not charted, so the chart spans no break
   await page.unrouteAll();

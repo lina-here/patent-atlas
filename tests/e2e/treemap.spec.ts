@@ -330,7 +330,7 @@ test("treemap card: title, fold rule, listed origins without a value (code lists
   const card = page.locator(CARD);
   await expect(card.locator("h2")).toHaveText(`Who files the world's patents? Applications by origin, ${treemap.year}`);
   await openNotes(card);
-  const notes = card.locator(".chart-footnote");
+  const notes = card.locator(".chart-footnote:not(.essential)");
   await expect(notes.filter({ hasText: "folded" })).toContainText(`${overview.method.treemap.fold_share_pct}%`);
   const noValue = notes.filter({ hasText: "no value" });
   for (const origin of treemap.no_value) await expect(noValue).toContainText(origin.label);
@@ -344,7 +344,7 @@ test("treemap card: title, fold rule, listed origins without a value (code lists
 for (const { wide, suffix } of FONT_VARIANTS) {
   test(`treemap in the embed at 390px: the long list of origins without a value wraps inside the card, no horizontal scroll${suffix}`, async ({ page }) => {
     await openTreemap(page, { embed: true, wide, size: { width: 390, height: 900 } });
-    const noValue = page.locator(`${CARD} .chart-footnote`, { hasText: "no value" });
+    const noValue = page.locator(`${CARD} .chart-footnote:not(.essential)`, { hasText: "no value" });
     await expect(noValue).toBeVisible();
     const fit = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
     expect(fit.overflow).toBeLessThanOrEqual(0);
@@ -527,7 +527,7 @@ test("treemap: the code lists show on the card and in the embed, with their intr
     const card = page.locator(CARD);
     await expect(card.locator("svg.treemap-chart")).toBeVisible();
     if (url.startsWith("/?")) await openNotes(card);
-    const notes = card.locator(".chart-footnote");
+    const notes = card.locator(".chart-footnote:not(.essential)");
     await expect(notes.filter({ hasText: FOLD_INTRO }), url).toBeVisible();
     for (const continent of foldedContinents) await expect(notes.filter({ hasText: `Other ${continent.label}:` }), url).toBeVisible();
     await expect(notes.filter({ hasText: "folded into" }), url).not.toContainText("below");
@@ -539,7 +539,7 @@ for (const [name, url] of [["wallboard slide", "/?view=wallboard&slides=treemap"
     await page.goto(url);
     const card = page.locator(CARD);
     await expect(card.locator("svg.treemap-chart")).toBeVisible();
-    const notes = card.locator(".chart-footnote");
+    const notes = card.locator(".chart-footnote:not(.essential)");
     await expect(notes.filter({ hasText: FOLD_INTRO })).toBeHidden();
     for (const continent of foldedContinents) await expect(notes.filter({ hasText: `Other ${continent.label}:` })).toBeHidden();
     await expect(notes.filter({ hasText: "folded into" })).toBeVisible();

@@ -2,8 +2,10 @@
 // entity/CH.json (no figure typed into the page). Formulas restate pipeline/derive.py in words.
 import type { GroupNullReason, GroupsFile } from "./atlas";
 import type { Config, Entities, EntityFile, EntityKind, GenderMeasure, Manifest, Overview, RatioCheck, RatioDenominator, RatioMethod, RevisionRow, SeriesBreak, SeriesId, SourceBlock, WdiWarningRow, WipoRatioId, WorldCheckRow, WorldId } from "./data";
-import { DASHBOARD_TILE_IDS, type DashboardTileId } from "./dashboard";
+import type { ChartNote } from "./chartCard";
+import { KEY_FIGURE_IDS, type KeyFigureId } from "./keyFigures";
 import { listenForBoxes } from "./boxes";
+import { contentsNav, expandButton, followOldAnchors } from "./methodsNav";
 import { h, formatCount, type Child } from "./dom";
 import { fixedHalfAway, fixedPercent, signedPercent } from "./format";
 import { GENDER_BASIS_LABEL, GENDER_TITLES, coverageFloorText, formatShare, genderCaveat, genderDecimals, genderNullText, unlistedMembersText } from "./genderText";
@@ -11,7 +13,7 @@ import { PCT_UNLISTED_ORIGIN_GROUPS, nullReasonText, wipoTotalCounts, wipoTotalG
 import { MAP_CREDIT, MAP_DISCLAIMER, MAP_STATE_LABELS, binLabel, continuingText, groupPageTarget, labelOfEntities, membershipNullText, stateInProse } from "./map";
 import { mapScale } from "./mapScale";
 import { isPauseMovePixels, isRotationSeconds, viewLink, type Params } from "./params";
-import { AI_METHODS_LINE, DISCLAIMER, sourceLine } from "./provenance";
+import { AI_METHODS_LINE, DISCLAIMER, INDEPENDENCE_STATEMENT, sourceLine } from "./provenance";
 import { PCT_GUIDE_URL, PCT_SCHEDULE_URL, SME_TITLE, SME_VIEW } from "./smePage";
 import { BOARD_CONTRAST_COLOURS, BOARD_ESCAPE_NOTE, BOARD_MIN_CONTRAST, boardFacts, keyTableRows } from "./wallboard";
 import { RATIO_BASIS_LABEL, RATIO_TITLES, amountWords, decimalsWords, gdpBasisLabel, ratioNullText, thresholdWords, wdiCredit } from "./ratioText";
@@ -47,6 +49,11 @@ export function originAbroadNote(overview: Overview): string {
     "origin “Abroad” is near-empty, so earlier origin figures are not comparable with later ones.";
 }
 
+/** Short warning in view for `originAbroadNote`: the world map only, while its year is before the year in the note. */
+export function originAbroadEssential(overview: Overview): string {
+  return `Before ${overview.method.origin_abroad_from}, WIPO recorded very few filings abroad. Comparisons with later years are limited.`;
+}
+
 export const TAB_TITLES = { ips: "Patent tab", pmh: "PCT tab" } as const;
 
 /** Source of the map geometry (site/geo/points.json `sources`, written by scripts/build_geo.py). */
@@ -55,6 +62,8 @@ export type GeoSource = { name: string; url: string; licence: string; method?: s
 export type MethodsData = {
   cfg: Config; params: Params; manifest: Manifest; overview: Overview; entities: Entities; swiss: EntityFile | null;
   groups: GroupsFile; geoSources: GeoSource[];
+  /** Body of the "Data versions" section (releaseHistory.ts; drawn by main.ts, which loads data/releases.json). */
+  versions: Child[];
 };
 
 type Section = { id: string; title: string; body: Child[] };
@@ -163,7 +172,7 @@ export function presentSources(overview: Overview): [SeriesId, SourceBlock][] {
   });
 }
 
-function sourcesSection({ cfg, params, manifest, overview }: MethodsData): Section {
+function sourcesSection({ manifest, overview }: MethodsData): Section {
   const sources = presentSources(overview);
   const dataCenterUrl = sources.length ? sources[0][1].url : null;
   const dataCenter = "WIPO IP Statistics Data Center";
@@ -181,7 +190,7 @@ function sourcesSection({ cfg, params, manifest, overview }: MethodsData): Secti
         ]),
         h("dt", {}, "Retrieved"), h("dd", {}, `${manifest.retrieved} (UTC)`),
         manifest.version ? [h("dt", {}, "Data version"), h("dd", {}, manifest.version, " (",
-          h("a", { href: viewLink(cfg, params, "releases") }, "all data versions"), ")")] : null,
+          h("a", { href: "#versions" }, "all data versions"), ")")] : null,
         h("dt", {}, "Pipeline version"), h("dd", {}, h("code", {}, shortSha(manifest.pipeline_sha))),
       ),
       sources.map(([id, src]) => {
@@ -295,15 +304,19 @@ export function seriesBreaksIn(overview: Overview, scope: BreakScope): SeriesBre
 }
 
 /** Footnotes for the breaks `seriesBreaksIn` finds. Only the country's own growth exists to withhold (yoy null); world and
- * groups publish none. */
-export function seriesBreakNotes(overview: Overview, scope: BreakScope): string[] {
+ * groups publish none. `essential` and `fold` name the break's own country in every scope (spec: Chart notes). */
+export function seriesBreakNotes(overview: Overview, scope: BreakScope): ChartNote[] {
   return seriesBreaksIn(overview, scope)
     .map((entry) => {
-      const text = `Series break ${entry.year}: ${entry.note} (summarised from WIPO, ${citationShort(entry.citation)}, ${entry.page}).`;
-      if (scope.code !== undefined && scope.growth === false) return text;
-      return scope.code !== undefined
-        ? `${text} Growth from ${entry.year - 1} to ${entry.year} is not computed.`
-        : `Includes ${entry.label}: ${text}`;
+      const base = `Series break ${entry.year}: ${entry.note} (summarised from WIPO, ${citationShort(entry.citation)}, ${entry.page}).`;
+      const text = scope.code !== undefined && scope.growth === false ? base
+        : scope.code !== undefined ? `${base} Growth from ${entry.year - 1} to ${entry.year} is not computed.`
+        : `Includes ${entry.label}: ${base}`;
+      return {
+        text,
+        essential: `The counting method for ${entry.label} changed in ${entry.year}. Figures before and after the change are not directly comparable.`,
+        fold: `${entry.label} · ${entry.year} series break`,
+      };
     });
 }
 
@@ -914,48 +927,13 @@ function revisionsSection(): Section {
   };
 }
 
-/** One line per dashboard tile; the list follows DASHBOARD_TILE_IDS (page order), a tile without its line fails the typecheck. */
-const DASHBOARD_TILE_TEXT: Record<DashboardTileId, string> = {
+/** One line per key-figure card (embed ids, KEY_FIGURE_IDS order); a card without its line fails the typecheck. */
+const KEY_FIGURE_TEXT: Record<KeyFigureId, string> = {
   "key-world-patents": "World patent applications: WIPO's total for all offices (WD), with its change on the year.",
   "key-world-pct": "World PCT applications: WIPO's PCT total (ZZ), with its change on the year.",
   "key-top-origin": "Top origin: the country with the most patent applications by origin.",
   "key-top-grower": "Fastest grower: the country with the highest compound annual growth among the top origins.",
-  "world-map": "World map: applications by origin, as on the overview.",
-  "treemap": "Treemap: who files the world's patents, as on the overview.",
-  "share-shift": "Share shift: who gained and lost ground, as on the overview.",
 };
-
-function dashboardSection({ cfg, params }: MethodsData): Section {
-  const { minSeconds, resumeAfterSeconds, pauseMovePixels } = cfg.rotation;
-  const { seconds, slides } = cfg.dashboard;
-  const moveText = isPauseMovePixels(pauseMovePixels) && pauseMovePixels > 0 ? `Pointer movement of at least ${pauseMovePixels} pixels in all` : "Pointer movement";
-  const releaseText = isRotationSeconds(cfg, resumeAfterSeconds)
-    ? `, or after ${resumeAfterSeconds} seconds without movement`
-    : "";
-  return {
-    id: "dashboard",
-    title: "Dashboard",
-    body: [
-      h("p", {}, "The dashboard (", h("code", {}, "?view=dashboard"), ", “Dashboard” in the header) shows the headline figures and charts on one page. ",
-        "Each tile names its year and source and links to its full chart on the overview. A tile whose data is missing says so; it is never left blank or filled with 0. The tiles:"),
-      h("ul", { class: "dashboard-tiles" }, DASHBOARD_TILE_IDS.map((id) => h("li", { "data-tile": id }, DASHBOARD_TILE_TEXT[id])),
-        // the SMEs panel: its own row after the tiles, not a chart card (no Cite or Embed), its figure the EPO's
-        h("li", { "data-tile": SME_VIEW }, `${SME_TITLE}: the EPO's figure for individual inventors and SMEs, with its scope, year and source, and a link to the `,
-          h("a", { href: viewLink(cfg, params, SME_VIEW) }, "SMEs page"), ". It has no figures table, Cite or Embed button.")),
-      h("p", {}, `Next to the world map, a carousel shows ${slides.length} charts one at a time, each for ${seconds} seconds. `,
-        "Its buttons are ", h("code", {}, "Play"), " and ", h("code", {}, "Pause"), " (one button that changes its name), ",
-        h("code", {}, "Previous"), " and ", h("code", {}, "Next"), ". Without ", h("code", {}, "?rotate"), " it never starts by itself. ",
-        h("code", {}, "?rotate=<seconds>"), ` starts it playing at that interval (at least ${minSeconds}), for an office screen, even with reduced motion; reduced motion only turns off the fade between slides.`),
-      h("p", {}, "While playing, the carousel stops (a hold) in these cases and goes on from where it stopped when the hold ends:"),
-      h("ul", { class: "carousel-holds" },
-        h("li", {}, `${moveText} over the carousel holds it until the pointer leaves${releaseText}.`),
-        h("li", {}, "Keyboard focus inside the carousel holds it, except on the Play or Pause button. A mouse click on a button does not."),
-        h("li", {}, "A hidden browser tab holds it."),
-        h("li", {}, "An open figures, cite or embed panel, or an open sources and notes box, holds it.")),
-      h("p", {}, "Pause stops it; only Play ends that pause. Play also ends a pointer hold."),
-    ],
-  };
-}
 
 function wallboardSection({ cfg, params }: MethodsData): Section {
   const { minSeconds, resumeAfterSeconds, pauseMovePixels, views } = cfg.rotation;
@@ -987,7 +965,7 @@ function wallboardSection({ cfg, params }: MethodsData): Section {
         " (the “Conference wallboard” link in the footer) for a TV or projector: a carousel made for full screen, of ",
         `${board.slideIds.length} charts, one per slide, each for ${board.seconds} seconds (change it with `, h("code", {}, "?rotate=<seconds>"),
         `, at least ${minSeconds}). The page does not reload between slides; after each full round it checks for a new data version and reloads only when one has been published (that reload leaves full screen started with F or the button; for an unattended screen use the browser’s own full screen or kiosk mode). A bottom bar names the slide, its sources, the data version and the WIPO disclaimer. `,
-        `${sizesText}${contrastNames} have a contrast of at least ${BOARD_MIN_CONTRAST}:1 on its background (at the lightest point of the background's gradient too) and on its card colour; `,
+        `${sizesText}${contrastNames} have a contrast of at least ${BOARD_MIN_CONTRAST}:1 on its background and on its card colour; `,
         "chart colours are not covered by this. Moving the mouse shows the control bar and never pauses."),
       h("p", {}, "Keys (keyboard, presentation clicker or TV remote):"),
       h("ul", { class: "board-keys-list" }, keyTableRows().map((row) => h("li", {}, `${row.label}: ${row.keys.join(", ")}`))),
@@ -997,6 +975,10 @@ function wallboardSection({ cfg, params }: MethodsData): Section {
         "The board starts again at the first chosen slide, without reloading, and the address becomes ", h("code", {}, "?view=wallboard&slides=<ids>"),
         " so the choice can be bookmarked. Ids, in the default order: ", board.slideIds.join(", ") || "none configured",
         ". The order given is kept; unknown ids are dropped with a notice (duplicates silently); an empty or wholly unknown list shows every slide."),
+      h("h3", { id: "key-figures-embed" }, "Key figures (embed)"),
+      h("p", {}, "Four key-figure cards can be embedded by id (", h("code", {}, "embed.html?chart=<id>"),
+        "). Each names its year and source; a figure missing from the data reads – with its reason."),
+      h("ul", { class: "key-figure-list" }, KEY_FIGURE_IDS.map((id) => h("li", { "data-chart": id }, h("code", {}, id), `: ${KEY_FIGURE_TEXT[id]}`))),
     ],
   };
 }
@@ -1164,16 +1146,16 @@ function smeSection({ cfg, params }: MethodsData): Section {
         "with a reduction for SMEs, with reductions only for other applicants, with none listed, and not assessed. ",
         "The standard fee amounts on the PCT route come from the annexes and national chapters of the PCT Applicant's Guide, as printed on the date shown with each amount."),
       h("p", {}, "Who files: WIPO and the EPO each publish a breakdown of applications by type of applicant. They count different applications (each scope is ",
-        "shown with it), so they are shown apart and never on one chart. The dashboard's SMEs panel shows the EPO's figure."),
+        "shown with it), so they are shown apart and never on one chart. The SMEs page shows the EPO's figure."),
     ],
   };
 }
 
-function disclaimerSection(): Section {
+function disclaimerSection(siteName: string): Section {
   return {
     id: "disclaimer",
     title: "Disclaimer",
-    body: [h("p", { class: "disclaimer" }, DISCLAIMER), h("p", {}, "Patent Snapshot is independent and not affiliated with or endorsed by WIPO.")],
+    body: [h("p", { class: "disclaimer" }, DISCLAIMER), h("p", {}, INDEPENDENCE_STATEMENT(siteName))],
   };
 }
 
@@ -1183,7 +1165,7 @@ type Box = { id: string; title: string; line: string; sections: (Section | null)
 function methodsBoxes(data: MethodsData): Box[] {
   return [
     { id: "box-data", title: "Data sources and releases", line: "WIPO queries, release and retrieval dates, complete and provisional years, series breaks, revisions.",
-      sections: [sourcesSection(data), yearsSection(data), seriesBreaksSection(data), revisionsSection()] },
+      sections: [sourcesSection(data), { id: "versions", title: "Data versions", body: data.versions }, yearsSection(data), seriesBreaksSection(data), revisionsSection()] },
     { id: "box-definitions", title: "Definitions and groupings", line: "Origin and filing office, world totals and shares, regions and continents, PCT membership.",
       sections: [definitionsSection(data), worldSection(data), groupingsSection(data), pctMembershipSection(data)] },
     { id: "box-computation", title: "How each figure is computed", line: "Growth, shares, ranks, the overview charts, per capita and per GDP figures, the world map.",
@@ -1192,8 +1174,8 @@ function methodsBoxes(data: MethodsData): Box[] {
       sections: [checksSection(data), ratioCheckSection(data)] },
     { id: "box-women", title: "Women inventors", line: "WIPO's two measures, the publication-year basis, omissions, group values and checks.",
       sections: [womenSection(data)] },
-    { id: "box-views", title: "Dashboard and wallboard", line: "Dashboard tiles and carousel, the office and conference screens, keys and the slide picker.",
-      sections: [dashboardSection(data), wallboardSection(data)] },
+    { id: "box-views", title: "Wallboard", line: "Office and conference screens, keyboard controls and slide selection.",
+      sections: [wallboardSection(data)] },
     { id: "box-smes", title: SME_TITLE, line: "Sources and checked date of the SMEs page, office definitions, how percentages are read, what it covers.",
       sections: [smeSection(data)] },
   ];
@@ -1201,11 +1183,15 @@ function methodsBoxes(data: MethodsData): Box[] {
 
 export function renderMethods(el: HTMLElement, data: MethodsData): void {
   const boxes = methodsBoxes(data).map((box) => ({ ...box, sections: box.sections.filter((section): section is Section => section !== null) }));
-  const disclaimer = disclaimerSection();
+  const disclaimer = disclaimerSection(data.cfg.siteName);
   const sections = [...boxes.flatMap((box) => box.sections), disclaimer];
   const sectionElement = (section: Section) => h("section", { id: section.id }, h("h2", {}, section.title), section.body);
+  const boxElements = boxes.map((box) => h("details", { class: "prose-box", id: box.id },
+    h("summary", {}, h("span", { class: "box-title" }, box.title), h("span", { class: "box-line" }, box.line)),
+    box.sections.map(sectionElement)));
   el.replaceChildren(
     h("header", { class: "page-intro" },
+      h("p", { class: "kicker" }, "Research guide"),
       h("h1", {}, "Methods and sources"),
       h("p", { class: "lede" }, "The data behind Patent Snapshot: sources and release dates, definitions, formulas, and the checks run before each ",
         "update against WIPO's published figures, World Bank and OECD data. Patent and PCT figures come from the WIPO Statistics Database; population ",
@@ -1213,14 +1199,10 @@ export function renderMethods(el: HTMLElement, data: MethodsData): void {
       h("p", { class: "methods-made" }, AI_METHODS_LINE),
     ),
     h("div", { class: "prose-layout" },
-      h("nav", { class: "toc", "aria-label": "On this page" },
-        h("ul", {}, sections.map((section) => h("li", {}, h("a", { href: `#${section.id}` }, section.title))))),
-      h("div", { class: "prose" },
-        boxes.map((box) => h("details", { class: "prose-box", id: box.id },
-          h("summary", {}, h("span", { class: "box-title" }, box.title), h("span", { class: "box-line" }, box.line)),
-          box.sections.map(sectionElement))),
-        sectionElement(disclaimer)),
+      contentsNav(sections),
+      h("div", { class: "prose" }, expandButton(boxElements), boxElements, sectionElement(disclaimer)),
     ),
   );
   listenForBoxes(el);
+  followOldAnchors();
 }

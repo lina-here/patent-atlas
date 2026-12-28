@@ -9,10 +9,15 @@ export type Params = {
   region?: string; continent?: string; map?: string; metric?: string; year?: string; rotate?: string; view?: string;
   /** Wallboard slide ids, comma separated (checked against `wallboard.slides` by wallboard.ts). */
   slides?: string;
+  /** Profiles directory tab, one of PROFILE_KINDS. */
+  type?: string;
 };
 
 /** Values of `?view=` (a named page of the overview family); index.html shows the overview for any other. */
-export const VIEWS = ["women-inventors", "releases", "wallboard", "dashboard", "smes"] as const;
+export const VIEWS = ["women-inventors", "wallboard", "smes", "profiles"] as const;
+/** Values of `?type=` (the profiles directory's tabs, in order). */
+export const PROFILE_KINDS = ["country", "office", "region", "continent"] as const;
+export type ProfileKind = (typeof PROFILE_KINDS)[number];
 /** Keys that name a page of their own: they win over `view`. */
 const ENTITY_PAGE_KEYS = ["country", "office", "region", "continent"] as const;
 
@@ -20,7 +25,7 @@ const ENTITY_PAGE_KEYS = ["country", "office", "region", "continent"] as const;
 export const PAGE_KEYS = ["country", "office", "chart", "region", "continent", "view"] as const;
 /** Figure state a rotation view may set or leave alone. */
 const STATE_KEYS = ["map", "metric", "year"] as const;
-const PARAM_KEYS = ["theme", ...PAGE_KEYS, ...STATE_KEYS, "rotate", "slides"] as const;
+const PARAM_KEYS = ["theme", ...PAGE_KEYS, ...STATE_KEYS, "rotate", "slides", "type"] as const;
 
 /** Everything but the theme, as undefined: passed to `withParams` it makes a link to another page (the theme
  * stays; a chosen figure, map state or wallboard rotation does not travel with a navigation link). */
@@ -45,11 +50,18 @@ export function pageLink(cfg: Config | undefined, params: Params | undefined, pa
   return withParams({ ...PAGE_PARAMS, theme }, page);
 }
 
-/** Link to a view of the full site (`?view=releases`, `?view=wallboard`, `?view=dashboard`, `?view=smes`): theme only, as `pageLink` (the
+/** Link to a view of the full site (`?view=smes`, `?view=profiles`, `?view=wallboard`, ...): theme only, as `pageLink` (the
  * wallboard draws in its own theme). */
-export function viewLink(cfg: Config | undefined, params: Params | undefined, view: "releases" | "wallboard" | "dashboard" | "smes"): string {
+export function viewLink(cfg: Config | undefined, params: Params | undefined,
+  view: "wallboard" | "smes" | "women-inventors" | "profiles"): string {
   const theme = cfg && params && params.theme !== cfg.defaultTheme ? params.theme : undefined;
   return withParams({ ...PAGE_PARAMS, theme, view }, "./");
+}
+
+/** Link to a profile (`?country=`, `?office=`, `?region=`, `?continent=`): that page, the theme kept. */
+export function targetLink(cfg: Config, params: Params, target: Partial<Params>): string {
+  const theme = params.theme === cfg.defaultTheme ? undefined : params.theme;
+  return withParams({ ...PAGE_PARAMS, theme, ...target }, "./");
 }
 
 /** Shape checks for the map params (value sets are checked where the data is known). */
@@ -85,6 +97,9 @@ export function readParams(search: string, cfg: Config): { params: Params; notic
     else notices.push(`Unknown theme: ${echoValue(theme)}`);
   }
   readPageKeys(query, params, notices);
+  if (params.view === "profiles") {
+    readChecked(query, params, notices, "type", "profile type", (v) => (PROFILE_KINDS as readonly string[]).includes(v));
+  }
   const slides = query.get("slides")?.trim();
   if (slides !== undefined && params.view === "wallboard") params.slides = slides;
   const rotate = query.get("rotate")?.trim();
@@ -93,11 +108,6 @@ export function readParams(search: string, cfg: Config): { params: Params; notic
     const seconds = WHOLE_NUMBER.test(rotate) ? Number(rotate) : NaN;
     if (isRotationSeconds(cfg, seconds)) params.rotate = String(seconds);
     else notices.push(`Invalid rotate: ${echoValue(rotate)} (whole seconds, at least ${cfg.rotation.minSeconds}): default interval used`);
-  } else if (rotate && params.view === "dashboard") {
-    // the carousel's start-playing interval (dashboard.ts): never office rotation, which would navigate away
-    const seconds = WHOLE_NUMBER.test(rotate) ? Number(rotate) : NaN;
-    if (isRotationSeconds(cfg, seconds)) params.rotate = String(seconds);
-    else notices.push(`Invalid rotate: ${echoValue(rotate)} (whole seconds, at least ${cfg.rotation.minSeconds}): the carousel stays paused`);
   } else if (rotate) {
     const seconds = WHOLE_NUMBER.test(rotate) ? Number(rotate) : NaN;
     if (cfg.rotation.views.length === 0) notices.push("Rotation has no views configured: no rotation");
@@ -145,6 +155,14 @@ export function addressView(search: string): string | undefined {
   return params.view;
 }
 
+/** True when the address names a profile by readParams' rules (a country or office, a well-formed region or continent):
+ * such a key wins over `view`. */
+export function addressHasProfile(query: URLSearchParams): boolean {
+  const params: Params = { theme: "" };
+  readPageKeys(query, params, []);
+  return ENTITY_PAGE_KEYS.some((key) => params[key]);
+}
+
 /** A rotation interval (`?rotate=`, `resumeAfterSeconds`): whole seconds, at least `minSeconds`. */
 export function isRotationSeconds(cfg: Config, seconds: number): boolean {
   return Number.isInteger(seconds) && seconds >= cfg.rotation.minSeconds && seconds <= MAX_TIMER_SECONDS;
@@ -155,7 +173,7 @@ export function isPauseMovePixels(pixels: unknown): pixels is number {
   return typeof pixels === "number" && Number.isFinite(pixels) && pixels >= 0;
 }
 
-type CheckedKey = "region" | "continent" | "map" | "metric" | "year" | "view";
+type CheckedKey = "region" | "continent" | "map" | "metric" | "year" | "view" | "type";
 
 /** Keeps `?key=` when `isValid(value)`, else drops it with a notice naming `what`. */
 function readChecked(

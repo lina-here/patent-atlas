@@ -13,10 +13,10 @@ import { loadJson, type CardSource, type EntityFile } from "./data";
 import { ENTITY_WOMEN_CARD_ID } from "./genderCards";
 import { h } from "./dom";
 import { PAGE_PARAMS, addressTheme, echoValue, shareUrl, withParams, type Params } from "./params";
-import { DISCLAIMER } from "./provenance";
+import { DISCLAIMER, INDEPENDENCE_STATEMENT } from "./provenance";
 import { themeLoaded } from "./theme";
 import { WOMEN_CARD_IDS, WOMEN_RANKING_ID, loadWomenRanking, womenCards } from "./womenPage";
-import { keyFigureCards } from "./dashboard";
+import { keyFigureCards } from "./keyFigures";
 
 /** Overview cards that name continents (their display names come from groups.json): only groups.json is loaded for them,
  * and a failure to load it is the card's error (no guessed names). */
@@ -25,9 +25,9 @@ const ENTITY_CARD_IDS: string[] = [TILES_CARD_ID, SCALE_CARD_ID, ...Object.value
 /** Entity cards that show the country's region (its group file is loaded for them). */
 const REGION_CARD_IDS = [REGION_COMPARE_CARD_ID, SCALE_CARD_ID, ENTITY_WOMEN_CARD_ID];
 
-/** Footer of the embed: the WIPO disclaimer only (the source line sits under the chart). */
-export function renderEmbedFooter(el: HTMLElement): void {
-  el.replaceChildren(h("p", { class: "disclaimer" }, DISCLAIMER));
+/** Footer of the embed: independence from WIPO and the WIPO disclaimer (the source line sits under the chart). */
+export function renderEmbedFooter(el: HTMLElement, siteName: string): void {
+  el.replaceChildren(h("p", {}, INDEPENDENCE_STATEMENT(siteName)), h("p", { class: "disclaimer" }, DISCLAIMER));
 }
 
 /** Message in place of a chart, with a link to the site home (theme kept). Opens in a new tab: the page sits in a host's iframe. */
@@ -137,20 +137,18 @@ export type SlideResult = {
   dispose(): void;
 };
 
-/** How `renderSlide` draws: `fitToStage` = fitted to the stage's height (wallboard, dashboard carousel), else to the viewport's
- * (the embed's iframe); `fillStage` = with `fitToStage`, the chart also grows into the card's spare height (dashboard
- * carousel: the card is as high as its stage); `full` = a full card (Show figures, Cite, Embed, sources and notes) with a same-tab link to the chart on
- * the overview (dashboard), else compact; `idPrefix` = put before every id the slide makes (CardContext.idPrefix). */
-export type SlideOptions = { fitToStage?: boolean; fillStage?: boolean; full?: boolean; idPrefix?: string };
+/** How `renderSlide` draws: `fitToStage` = fitted to the stage's height (wallboard), else to the viewport's (the embed's
+ * iframe). The card is always compact. */
+export type SlideOptions = { fitToStage?: boolean };
 
 /** One chart card in `stage` (spec §Rendering): the chart named by `params.chart`
  * (with country/office for entity charts, region/continent for group charts). The atlas is loaded only for the charts
- * that need it. Fitted and redrawn on any resize (`opts.fitToStage`). Embed page, wallboard and dashboard carousel. */
+ * that need it. Fitted and redrawn on any resize (`opts.fitToStage`). Embed page and wallboard. */
 export async function renderSlide(stage: HTMLElement, params: Params, ctx: Omit<EntityPageContext, "params">,
   opts: SlideOptions = {}): Promise<SlideResult> {
-  const { fitToStage = false, fillStage = false, full = false, idPrefix } = opts;
+  const { fitToStage = false } = opts;
   const failed = (...problem: string[]): SlideResult => ({ ok: false, title: "", sources: [], dataCredits: [], notices: [], problem, dispose: () => {} });
-  const slideCtx: EntityPageContext = { ...ctx, params, idPrefix };
+  const slideCtx: EntityPageContext = { ...ctx, params };
   const id = params.chart;
   if (!id) return failed("No chart chosen.", "Add chart=<id> to the address, for example ?chart=world-trend.");
   const groupChart = Boolean(params.region || params.continent) && !params.country && !params.office && GROUP_CARD_IDS.includes(id);
@@ -164,14 +162,12 @@ export async function renderSlide(stage: HTMLElement, params: Params, ctx: Omit<
   const { builder, notices = [] } = found;
   const content = builder.build();
   if (!content && !builder.problem) return failed(`No data to draw “${id}”.`, "There is no data to draw it.");
-  const grid = h("div", { id: `${idPrefix ?? ""}charts`, class: "chart-grid embed-grid" });
+  const grid = h("div", { id: "charts", class: "chart-grid embed-grid" });
   stage.replaceChildren(grid);
   await themeLoaded();
-  // built once above: renderCards would build it again; no content = the card's problem message (renderCards). A full
-  // card with state (`params`) keeps its builder: each redraw builds from the card's state, never the first build.
-  const build = full && builder.params ? builder.build : () => content;
-  const dispose = renderCards(grid, [{ ...builder, build, wide: true }], { cfg: ctx.cfg, manifest: ctx.manifest, params, compact: !full, linkOverview: full, idPrefix },
-    fitToStage ? { fitTo: stage, fill: fillStage } : { fit: true });
+  // built once above: renderCards would build it again; no content = the card's problem message (renderCards)
+  const dispose = renderCards(grid, [{ ...builder, build: () => content, wide: true }], { cfg: ctx.cfg, manifest: ctx.manifest, params, compact: true },
+    fitToStage ? { fitTo: stage } : { fit: true });
   const title = grid.querySelector("h2")?.textContent ?? "";
   if (!content) return { ...failed(), title, dispose };
   return { ok: true, title, sources: [content.source].flat(), dataCredits: content.dataCredits ?? [], notices, problem: [], dispose };

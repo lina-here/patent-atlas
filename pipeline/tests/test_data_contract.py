@@ -74,12 +74,12 @@ def test_overview_method_constants_for_methods_page():
     assert set(method["rounding"]["decimals"]) == {"yoy", "cagr", "share", "resident_share"}
 
 
-V2A_BLOCKS = {"world_yoy", "top_grower", "treemap", "share_shift",  # overview blocks the v2a dashboard draws
+V2A_BLOCKS = {"world_yoy", "top_grower", "treemap", "share_shift",  # overview blocks the key figures, treemap and share shift draw
               "pct_membership"}  # and the map's PCT membership layer
 
 
 def test_v2a_blocks_published():
-    """The v2a data refresh wrote every block the dashboard draws: the *_when_published checks below run on them
+    """The v2a data refresh wrote every block the site draws from them: the *_when_published checks below run on them
     (a missing block fails here, never a skip)."""
     overview = load(DATA / "overview.json")
     assert V2A_BLOCKS <= set(overview), sorted(V2A_BLOCKS - set(overview))

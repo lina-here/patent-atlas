@@ -8,7 +8,7 @@ import { isListSource, loadJson, setFetchTimeout, type Config, type Entities, ty
 import { h } from "./dom";
 import { renderSlide, type SlideResult } from "./embed";
 import { echoValue, isRotationSeconds, readParams, type Params } from "./params";
-import { DISCLAIMER, releaseLabel } from "./provenance";
+import { DISCLAIMER, INDEPENDENCE_STATEMENT, releaseLabel } from "./provenance";
 import { createSlideDeck, type DeckSlide, type SlotMarkup } from "./slideDeck";
 
 export const WALLBOARD_VIEW = "wallboard";
@@ -239,7 +239,9 @@ export function startWallboard(app: HTMLElement, cfg: Config, manifest: Manifest
         versionText ? h("span", { class: "board-version" }, versionText) : null,
         h("span", { class: "board-site" }, cfg.siteName)),
       noticeList, fullscreenNotice,
-      h("p", { class: "board-disclaimer" }, DISCLAIMER)),
+      h("p", { class: "board-fine" },
+        h("span", { class: "board-independence" }, INDEPENDENCE_STATEMENT(cfg.siteName)), " ",
+        h("span", { class: "board-disclaimer" }, DISCLAIMER))),
     live, pickerDialog, helpDialog);
   // TV overscan: the config's percent of each side (height for top and bottom, width for the sides)
   board.style.padding = `${settings.safeAreaPercent}vh ${settings.safeAreaPercent}vw`;

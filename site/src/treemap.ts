@@ -11,14 +11,13 @@ import { nullReasonText } from "./groupText";
 import { originAbroadNote } from "./methods";
 import { FALLBACK_WIDTH, readTheme, textWidth, type ChartTheme } from "./charts";
 import { hatchDefs } from "./overviewCharts";
+import { svg as el } from "./svg";
 
 export const TREEMAP_CARD_ID = "treemap";
-/** Pattern id of the hatched not-attributable rectangle, after the card's id prefix: each treemap defines its own pattern in
- * its own svg and its rest and key swatch reference it by a `fill` attribute (a pattern inside a hidden slide does not paint,
- * so no treemap may reference another's). */
+/** Pattern id of the hatched not-attributable rectangle: each treemap defines its own pattern in its own svg and its rest and
+ * key swatch reference it by a `fill` attribute. */
 export const TREEMAP_HATCH_ID = "treemap-hatch";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 /** Layout ratios: chart height against its width and against the theme's chart height (a phone gets a taller plot). */
 const HEIGHT_PER_WIDTH = 0.5;
 const MIN_HEIGHT_FACTOR = 1.5;
@@ -54,13 +53,6 @@ type Leaf = {
   namesContinent?: boolean;
 };
 type TreeNode = { children?: TreeNode[]; leaf?: Leaf; value?: number; continent?: string };
-
-function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, ...children: Node[]): SVGElementTagNameMap[K] {
-  const element = document.createElementNS(SVG_NS, tag);
-  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value));
-  element.append(...children);
-  return element;
-}
 
 function shareText(share: number | null, decimals: number): string | null {
   return share === null ? null : `${fixedHalfAway(share, decimals)}%`;
@@ -210,21 +202,21 @@ function keyItemsOf(block: Treemap, tree: TreeNode, theme: ChartTheme, hatchFill
 }
 
 /** The least height (px) a fit may draw the treemap at: key, gap and a plot of `MIN_PLOT_EM`; no drawing. */
-export function treemapLeastHeight(block: Treemap, opts: { width: number; decimals: number; idPrefix?: string }): number {
+export function treemapLeastHeight(block: Treemap, opts: { width: number; decimals: number }): number {
   const theme = readTheme();
   const width = opts.width > 0 ? opts.width : FALLBACK_WIDTH;
-  const items = keyItemsOf(block, buildTree(block, opts.decimals), theme, `url(#${opts.idPrefix ?? ""}${TREEMAP_HATCH_ID})`);
+  const items = keyItemsOf(block, buildTree(block, opts.decimals), theme, `url(#${TREEMAP_HATCH_ID})`);
   return keyLayout(items, theme, width).lines * theme.fontSize * KEY_ROW_EM + theme.fontSize * KEY_GAP_EM + theme.fontSize * MIN_PLOT_EM;
 }
 
 /** Squarified treemap of `block` in a `width` x `height` svg (height = plot and key together). */
-export function treemapChart(block: Treemap, opts: { width: number; height?: number; decimals: number; idPrefix?: string }): SVGElement {
+export function treemapChart(block: Treemap, opts: { width: number; height?: number; decimals: number }): SVGElement {
   const theme = readTheme();
   const width = opts.width > 0 ? opts.width : FALLBACK_WIDTH;
   const decimals = opts.decimals;
   const natural = Math.max(theme.height * MIN_HEIGHT_FACTOR, width * HEIGHT_PER_WIDTH);
 
-  const hatchId = `${opts.idPrefix ?? ""}${TREEMAP_HATCH_ID}`;
+  const hatchId = TREEMAP_HATCH_ID;
   const hatchFill = `url(#${hatchId})`;
   const tree = buildTree(block, decimals);
   const keyItems = keyItemsOf(block, tree, theme, hatchFill);
@@ -348,7 +340,7 @@ const NEGATIVE_REST = (year: number): string =>
 
 /** The treemap card; left out when the data has no `treemap` (older data), a message in its place when the year cannot be drawn
  * (a null reason, or a negative rest). */
-export function treemapCard(overview: Overview, idPrefix = ""): CardBuilder {
+export function treemapCard(overview: Overview): CardBuilder {
   const block = overview.treemap;
   const title = block ? `Who files the world's patents? Applications by origin, ${block.year}` : "";
   const negative = Boolean(block?.residual && block.residual.value !== null && block.residual.value < 0);
@@ -365,25 +357,28 @@ export function treemapCard(overview: Overview, idPrefix = ""): CardBuilder {
       if (!block || !source || message || !block.residual) return null;
       const denominator = overview.share_denominator.origin_apps;
       const fold = overview.method.treemap?.fold_share_pct;
+      const foldShare = fold === undefined ? "the fold share" : `${fold}%`;
       const unattributed = block.unattributed.map((row) => row.label);
       return {
         title,
         note: `Each rectangle's area is the patent applications filed by applicants from that origin in ${block.year}, grouped by continent ` +
           `(outlined, named in the key); labels give the share of the ${denominator}.`,
-        draw: (width, height) => treemapChart(block, { width, height, decimals, idPrefix }),
-        minHeight: (width) => treemapLeastHeight(block, { width, decimals, idPrefix }),
+        draw: (width, height) => treemapChart(block, { width, height, decimals }),
+        minHeight: (width) => treemapLeastHeight(block, { width, decimals }),
         table: {
           headers: ["Continent", "Origin", "Applications", `Share of ${denominator}`],
           rows: figuresRows(block, decimals),
           numeric: [false, false, true, true],
         },
         footnotes: [
-          `Origins under ${fold === undefined ? "the fold share" : `${fold}%`} of the ${denominator} are folded into “Other <continent>”; ` +
-            "a continent with no larger origin is one rectangle named for the continent.",
+          { text: `Origins under ${foldShare} of the ${denominator} are folded into “Other <continent>”; ` +
+              "a continent with no larger origin is one rectangle named for the continent.",
+            essential: `Origins under ${foldShare} of the ${denominator} are folded into “Other”.` },
           `The hatched rectangle (“${block.residual.label}”) is the part of the ${denominator} that no continent accounts for` +
             `${unattributed.length > 0 ? `; it includes ${unattributed.join(", ")}` : ""}.`,
           ...(block.no_value.length > 0
-            ? [`Listed by WIPO with no value in ${block.year}, so not drawn (never counted as 0): ${block.no_value.map((origin) => origin.label).join(", ")}.`]
+            ? [{ text: `Listed by WIPO with no value in ${block.year}, so not drawn (never counted as 0): ${block.no_value.map((origin) => origin.label).join(", ")}.`,
+              essential: "Origins without reported figures are excluded. Missing values do not count as zero." }]
             : []),
           originAbroadNote(overview),
         ],
