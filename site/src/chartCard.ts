@@ -108,7 +108,7 @@ export function dataTable(table: ChartTable, label: string, caption?: string): H
 
 /** A card whose open figures table is wider than the card takes the grid's full row while it is open, so no
  * column is cut off; closing the panel gives the column back. */
-function widenForFigures(card: HTMLElement | null): void {
+export function widenForFigures(card: HTMLElement | null): void {
   if (!card) return;
   card.classList.remove("chart-card--figures-wide");
   const tables = [...card.querySelectorAll<HTMLElement>(".chart-figures:not([hidden]) .table-scroll")];
@@ -205,7 +205,11 @@ function tools(spec: ChartSpec, ctx: CardContext): HTMLElement {
         buttons[other].setAttribute("aria-expanded", String(open));
         buttons[other].textContent = open ? entry.hide : entry.show;
       });
+      // widening moves a right-column card to its own row: keep the pressed button where the reader's eye is
+      const before = button.getBoundingClientRect().top;
       widenForFigures(button.closest<HTMLElement>(".chart-card"));
+      const shift = button.getBoundingClientRect().top - before;
+      if (shift) window.scrollBy({ top: shift, behavior: "instant" });
     });
   });
   return h("div", { class: "chart-tools" },

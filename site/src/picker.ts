@@ -27,10 +27,18 @@ export function fold(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
+/** Search-only names: found by these, shown under the entity's own label (OAPI is shown by its French name). */
+export const SEARCH_ALIASES: Record<string, string[]> = { OA: ["African Intellectual Property Organization", "OAPI"] };
+
 /** Lower = better: exact code or exact name, name start, word start, anywhere in the name; null = no match. */
 function matchScore(entity: Item, query: string): number | null {
-  const label = fold(entity.label);
-  if (entity.code.toLowerCase() === query || label === query) return 0;
+  const scores = [entity.label, ...(SEARCH_ALIASES[entity.code] ?? [])]
+    .map((name) => nameScore(entity.code, fold(name), query)).filter((score): score is number => score !== null);
+  return scores.length ? Math.min(...scores) : null;
+}
+
+function nameScore(code: string, label: string, query: string): number | null {
+  if (code.toLowerCase() === query || label === query) return 0;
   if (label.startsWith(query)) return 1;
   if (label.split(/[\s(,-]+/).some((word) => word.startsWith(query))) return 2;
   return label.includes(query) ? 3 : null;

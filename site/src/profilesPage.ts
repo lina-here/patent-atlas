@@ -5,7 +5,7 @@ import type { Config, Entities } from "./data";
 import { h } from "./dom";
 import { groupPageTarget } from "./map";
 import { PROFILE_KINDS, addressParams, targetLink, withParams, type Params, type ProfileKind } from "./params";
-import { fold } from "./picker";
+import { SEARCH_ALIASES, fold } from "./picker";
 
 export const PROFILES_VIEW = "profiles";
 
@@ -76,7 +76,7 @@ export function renderProfilesPage(app: HTMLElement, context: Context): void {
   const paint = (): void => {
     const query = fold(field.value.trim());
     const matches = query
-      ? rows.filter((row) => fold(row.label).includes(query) || fold(row.code).startsWith(query))
+      ? rows.filter((row) => [row.label, ...(SEARCH_ALIASES[row.code] ?? [])].some((name) => fold(name).includes(query)) || fold(row.code).startsWith(query))
       : rows;
     const tab = kinds.find((kind) => kind === params.type) ?? "country";
     const active = query ? narrowed : tab;

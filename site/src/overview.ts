@@ -3,7 +3,7 @@
 // overview.json (no figure typed here).
 import type { Atlas, GroupItem } from "./atlas";
 import { addChapters } from "./chapters";
-import { CONTINENT_NAMES_PROBLEM, renderChartCard, renderProblemCard, replaceChart, type CardContext, type ChartSpec } from "./chartCard";
+import { CONTINENT_NAMES_PROBLEM, renderChartCard, renderProblemCard, replaceChart, widenForFigures, type CardContext, type ChartSpec } from "./chartCard";
 import { barChart, chartWidth, lineChart, minChartHeight, minMapHeight, type LinePoint } from "./charts";
 import { MONTH_LABELS, heatStripChart, rankRaceChart, scatterChart, shareAreaChart } from "./overviewCharts";
 import type { ContinentShare, Overview, SeriesId, WorldId, YearMap } from "./data";
@@ -375,6 +375,7 @@ function redrawOnResize(cards: DrawnCard[], fit: boolean, room?: HTMLElement): (
     clearTimeout(timer);
     timer = setTimeout(() => {
       for (const card of cards) {
+        widenForFigures(card.shell.closest<HTMLElement>(".chart-card"));  // an open table may fit, or no longer fit
         const width = chartWidth(card.shell);
         if (width === card.width && !fit) continue;
         card.width = width;
