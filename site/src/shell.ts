@@ -65,9 +65,12 @@ export function themeSwitch(cfg: Config, params: Params): HTMLElement {
   return form;
 }
 
-/** The fee label is plain text, never a link or a focus stop (owner decision). */
+export const FEE_CALCULATOR_URL = "https://lina-here.github.io/patent-fee-calculator/";
+
+/** The fee label links to the calculator and keeps its "Under development" mark (owner decision 2026-12-30). */
 function feeStatus(): HTMLElement {
-  return h("span", { class: "fee-status" }, "Patent Fee Calculator ", h("small", {}, "Under development"));
+  return h("a", { class: "fee-status", href: FEE_CALCULATOR_URL, rel: "noopener" },
+    "Patent Fee Calculator ", h("small", {}, "Under development"));
 }
 
 export function renderHeader(el: HTMLElement, cfg: Config, params: Params): void {

@@ -5,10 +5,8 @@ import { h } from "./dom";
 import { SERIES_TITLES, presentSources } from "./methods";
 import { pageLink, shareUrl, viewLink, type Params } from "./params";
 import { DISCLAIMER, INDEPENDENCE_STATEMENT, citeText } from "./provenance";
+import { FEE_CALCULATOR_URL } from "./shell";
 import { SME_VIEW } from "./smePage";
-
-// the author's other public tool; still being built, so the label says so
-const FEE_CALCULATOR_URL = "https://lina-here.github.io/patent-fee-calculator/";
 
 export async function renderAbout(app: HTMLElement, cfg: Config, params: Params, manifest: Manifest): Promise<void> {
   const overview = await loadJson<Overview>("data/overview.json");
@@ -27,7 +25,7 @@ export async function renderAbout(app: HTMLElement, cfg: Config, params: Params,
         "ranks and comparisons between countries and offices. It is meant for patent office staff, researchers and students who need figures they can trace and cite."),
       h("section", { id: "author" },
         h("h2", {}, "Author"),
-        h("p", {}, `Written and maintained by ${cfg.author}.`),
+        h("p", {}, `Developed and maintained by ${cfg.author}.`),
         // body size, apart from the large name: an address never splits mid-word in the narrow author column
         cfg.contact ? h("p", { class: "author-contact" }, "Contact: ", h("a", { href: `mailto:${cfg.contact}` }, cfg.contact)) : null,
         h("p", { class: "author-other" }, "Also by the author: ",

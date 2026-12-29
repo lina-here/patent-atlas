@@ -93,12 +93,13 @@ test("a profile address with view=releases stays on its profile, the old view dr
   expect(new URL(page.url()).pathname).toBe("/methods.html");
 });
 
-test("header: nav order, the fee label as plain text, the current page marked, themes by their labels", async ({ page }) => {
+test("header: nav order, the fee label linking to the calculator, the current page marked, themes by their labels", async ({ page }) => {
   await page.goto("/");
   const nav = page.locator(".site-nav");
-  await expect(nav.locator("a")).toHaveText(["Overview", "Profiles", "SMEs", "Women inventors"]);
+  await expect(nav.locator("a:not(.fee-status)")).toHaveText(["Overview", "Profiles", "SMEs", "Women inventors"]);
   await expect(nav.locator(".fee-status")).toHaveText("Patent Fee Calculator Under development");
   await expect(nav.locator(".fee-status small")).toHaveText("Under development");
+  await expect(nav.locator(".fee-status")).toHaveAttribute("href", "https://lina-here.github.io/patent-fee-calculator/");
   await expect(nav.locator("a[aria-current='page']")).toHaveText("Overview");
   await expect(page.locator("html")).toHaveAttribute("data-route", "home");
   const offered = config.themes.filter((theme: string) => theme !== config.embedTheme);
@@ -220,7 +221,7 @@ test("about page: author block, disclaimer, citation example and its copy button
   await page.goto("/about.html?theme=wallboard");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "wallboard");
   const main = page.locator("main");
-  await expect(main.locator(".page-intro #author")).toContainText(`Written and maintained by ${config.author}.`);
+  await expect(main.locator(".page-intro #author")).toContainText(`Developed and maintained by ${config.author}.`);
   await expect(main.locator("#data")).toContainText(DISCLAIMER);
   await expect(main.locator("#cite .cite-example")).toContainText(`retrieved ${manifest.retrieved}`);
   await main.getByRole("button", { name: "Copy example citation" }).click();

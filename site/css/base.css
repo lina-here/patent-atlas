@@ -134,7 +134,7 @@ code { font-family: var(--font-data); font-size: var(--size-small); }
 .site-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
 .brand:focus-visible,
 .site-nav a:focus-visible { outline-offset: calc(var(--focus-offset) / 2); }
-/* the fee label is plain text, never a link (shell.ts) */
+/* the fee label: a link to the calculator, kept with its "Under development" mark (shell.ts) */
 .fee-status {
   display: flex;
   flex-direction: column;

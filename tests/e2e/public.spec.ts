@@ -45,9 +45,8 @@ for (const path of PAGES) {
     const status = page.locator(".fee-status");
     if (await page.locator(".site-nav").count()) await expect(status).toHaveCount(1);
     for (const element of await status.all()) {
-      await expect(element.locator("a")).toHaveCount(0);
-      expect(await element.getAttribute("tabindex")).toBeNull();
-      expect(await element.getAttribute("role")).toBeNull();
+      await expect(element).toHaveAttribute("href", "https://lina-here.github.io/patent-fee-calculator/");
+      await expect(element.locator("small")).toHaveText("Under development");
     }
   });
 }
@@ -59,7 +58,7 @@ test("methods page shows the AI methods line verbatim", async ({ page }) => {
 
 test("the site credits Lina only", async ({ page }) => {
   await page.goto("/about.html");
-  await expect(page.locator("#author")).toContainText("Written and maintained by Lina.");
+  await expect(page.locator("#author")).toContainText("Developed and maintained by Lina.");
   await expect(page.locator("body")).not.toContainText("Na Li");
   await expect(page.locator("a[href^='mailto:']")).toHaveCount(0);
 });

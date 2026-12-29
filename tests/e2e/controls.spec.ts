@@ -353,7 +353,7 @@ test("current theme = embed theme: still offered and selected", async ({ page })
 test("navigation links carry only the theme; the picker's carry the theme and their target", async ({ page }) => {
   await page.goto("/?region=154&map=continent&rotate=30&year=2000&theme=dark");
   await expect(page.locator(".site-nav a").first()).toBeVisible(); // evaluateAll does not wait: the header is drawn by script
-  const hrefs = await page.locator(".brand, .site-nav a, .footer-links a").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  const hrefs = await page.locator(".brand, .site-nav a:not(.fee-status), .footer-links a").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
   expect(hrefs.length).toBeGreaterThanOrEqual(5);
   // the nav's view links and "Conference wallboard" name their page by `view`; no figure state travels with any link
   for (const href of hrefs) {
@@ -523,7 +523,7 @@ test("page links take the checked theme: an unknown or default one is not passed
   for (const query of ["?theme=neon", `?theme=${config.defaultTheme}`]) {
     for (const url of ["/", "/about.html"]) {
       await page.goto(`${url}${query}`);
-      const hrefs = await page.locator(".brand, .site-nav a, .footer-links a").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+      const hrefs = await page.locator(".brand, .site-nav a:not(.fee-status), .footer-links a").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
       expect(hrefs.length).toBeGreaterThanOrEqual(5);
       for (const href of hrefs) expect(href, `${url}${query}`).not.toContain("theme=");
     }
@@ -533,7 +533,7 @@ test("page links take the checked theme: an unknown or default one is not passed
   // positive: a checked non-default theme is passed on by every internal page link
   for (const url of ["/", "/about.html"]) {
     await page.goto(`${url}?theme=dark`);
-    const links = await page.locator(".brand, .site-nav a, .footer-links a").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href") ?? ""));
+    const links = await page.locator(".brand, .site-nav a:not(.fee-status), .footer-links a").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href") ?? ""));
     expect(links.length).toBeGreaterThanOrEqual(5);
     for (const href of links) expect(new URL(href, "http://x/").searchParams.get("theme"), `${url} ${href}`).toBe("dark");
   }
