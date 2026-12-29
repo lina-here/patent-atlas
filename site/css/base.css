@@ -1411,7 +1411,8 @@ html[data-route="about"] .page-intro .lede { grid-column: 1; grid-row: 3; align-
   letter-spacing: var(--tracking-author);
   overflow-wrap: anywhere;
 }
-.about-intro #author p.author-contact {
+.about-intro #author p.author-contact,
+.about-intro #author p.author-other {
   max-width: none;
   margin-top: var(--space-2);
   font-size: var(--size-base);
